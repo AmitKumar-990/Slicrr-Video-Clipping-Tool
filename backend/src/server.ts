@@ -24,6 +24,11 @@ import * as media from "./cloud";
 await init();
 const app = express(),
   api = express.Router();
+
+if (process.env.RENDER) {
+  app.set("trust proxy", 1);
+}
+
 let secret = process.env.SESSION_SECRET;
 if (!secret) {
   if (process.env.NODE_ENV === "production")

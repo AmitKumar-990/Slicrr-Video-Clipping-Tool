@@ -1,0 +1,50 @@
+services:
+  - type: web
+    name: slicrr
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+
+    buildCommand: npm ci --include=dev && ffmpeg -version && ffprobe -version && npm run build
+
+    startCommand: >-
+      export BETTER_AUTH_URL="$RENDER_EXTERNAL_URL" &&
+      npm run migrate &&
+      exec node --import tsx --input-type=module -e 'await Promise.all([import("./backend/src/server.ts"),import("./backend/src/worker.ts")])'
+
+    healthCheckPath: /api/health
+
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+
+      - key: NODE_ENV
+        value: production
+
+      - key: MEDIA_STORAGE
+        value: cloudinary
+
+      - key: SESSION_SECRET
+        generateValue: true
+
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+
+      - key: DATABASE_URL
+        sync: false
+
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+
+      - key: CLOUDINARY_API_KEY
+        sync: false
+
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
