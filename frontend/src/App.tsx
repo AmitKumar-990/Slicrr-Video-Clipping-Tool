@@ -370,7 +370,6 @@ function Help() {
       <section className="card">
         <h2>Download the Slicrr project</h2>
         <p>Get the source code, sample videos, tests, and local setup instructions.</p>
-        <a className="primary" href="/slicrr-source.zip" download="slicrr-source.zip">Download source ZIP</a>
       </section>
       <GuideCard />
       <section className="card faq">

@@ -367,12 +367,7 @@ const errors: ErrorRequestHandler = (err, _req, res, _next) => {
 };
 app.use(errors);
 const root = path.resolve("frontend/dist");
-app.get("/slicrr-source.zip", (_req, res) => {
-  res.set("Cache-Control", "no-store");
-  res.download(path.resolve("release/slicrr-source.zip"), "slicrr-source.zip", (error) => {
-    if (error && !res.headersSent) res.status(503).send("Source package unavailable. Run npm run package:source.");
-  });
-});
+
 app.use(express.static(root));
 app.get("/{*rest}", (_req, res) => res.sendFile(path.join(root, "index.html")));
 app.listen(Number(process.env.PORT || 3000), "0.0.0.0", () =>

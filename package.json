@@ -13,7 +13,7 @@
     "worker": "tsx backend/src/worker.ts",
     "migrate": "tsx backend/src/migrate.ts",
     "typecheck": "tsc --noEmit",
-    "build": "npm run typecheck && vite build frontend && npm run package:source",
+    "build": "npm run typecheck && vite build frontend",
     "test": "vitest run",
     "lint": "eslint .",
     "package:source": "node scripts/package-source.mjs",
