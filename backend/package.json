@@ -1,0 +1,1 @@
+{"name":"@slicrr/backend","private":true,"type":"module","dependencies":{"archiver":"^7","better-auth":"1.7.30","cloudinary":"^2.12.0","dotenv":"^17","drizzle-orm":"^0.45","express":"^5","express-rate-limit":"^8","helmet":"^8","multer":"^2","pg":"^8","pino":"^9","proper-lockfile":"^4.1.2","zod":"^4"}}

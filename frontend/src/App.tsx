@@ -1,0 +1,543 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  Routes,
+  Route,
+  Link,
+  NavLink,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import axios from "axios";
+import {
+  PanelsTopLeft,
+  FolderClosed,
+  Clapperboard,
+  CircleHelp,
+  PanelLeft,
+  ChevronRight,
+  Sun,
+  Moon,
+  Menu,
+  X,
+  ArrowUpRight,
+  UploadCloud,
+  FolderOpen,
+  SlidersHorizontal,
+  Scissors,
+  Play,
+  ArrowRight,
+  Film,
+  Clock3,
+  MonitorPlay,
+  LoaderCircle,
+  Layers3,
+} from "lucide-react";
+import { limits, samples, type Job } from "../../packages/shared";
+import Editor from "./Editor";
+import metadata from "../../package.json";
+const nav = [
+  { name: "Studio overview", path: "/", icon: PanelsTopLeft },
+  { name: "My projects", path: "/projects", icon: FolderClosed },
+  { name: "Sample library", path: "/samples", icon: Clapperboard },
+];
+function Logo() {
+  return (
+    <Link className="brand" to="/">
+      <img src="/mark.svg" alt="" />
+      Slicrr<span>.</span>
+    </Link>
+  );
+}
+import Account,{useAccount} from "./Account"
+function Sidebar({ close }: { close: () => void }) {
+  return (
+    <>
+      <div className="sidebrand">
+        <Logo />
+        <button
+          className="mobile icon"
+          aria-label="Close navigation"
+          onClick={close}
+        >
+          <X />
+        </button>
+      </div>
+      <div className="navblock">
+        <small>WORKSPACE</small>
+        {nav.map(({ name, path, icon: Icon }) => (
+          <NavLink end key={path} onClick={close} className="navitem" to={path}>
+            <Icon size={18} />
+            {name}
+          </NavLink>
+        ))}
+      </div>
+      <div className="navblock resources">
+        <small>RESOURCES</small>
+        <NavLink className="navitem" onClick={close} to="/help">
+          <CircleHelp size={18} />
+          Help & guide
+        </NavLink>
+      </div>
+      <Identity/>
+    </>
+  );
+}
+export function UploadBox() {
+  const input = useRef<HTMLInputElement>(null),
+    abort = useRef<AbortController | null>(null);
+  const [drag, setDrag] = useState(false),
+    [error, setError] = useState(""),
+    [progress, setProgress] = useState<number | null>(null);
+  const navigate = useNavigate();
+  useEffect(() => () => abort.current?.abort(), []);
+  async function submit(file?: File) {
+    if (!file || abort.current) return;
+    setError("");
+    if (!/\.(mp4|mov|mkv)$/i.test(file.name) || file.size > limits.bytes) {
+      setError("Choose an MP4, MOV, or MKV under 2 GB.");
+      return;
+    }
+    const form = new FormData();
+    form.append("video", file);
+    const controller = new AbortController();
+    abort.current = controller;
+    setProgress(0);
+    try {
+      const { data } = await axios.post<Job>("/api/videos", form, {
+        signal: controller.signal,
+        onUploadProgress: (e) =>
+          setProgress(Math.round((e.progress || 0) * 100)),
+      });
+      navigate("/editor/" + data.id);
+    } catch (e) {
+      if (!axios.isCancel(e))
+        setError(
+          axios.isAxiosError(e)
+            ? e.response?.data?.error ||
+                "Upload interrupted. Choose the file to retry."
+            : "Upload failed.",
+        );
+    } finally {
+      setProgress(null);
+      abort.current = null;
+      if (input.current) input.current.value = "";
+    }
+  }
+  return (
+    <section className="card uploadcard" id="upload">
+      <h2>
+        <UploadCloud />
+        New split
+      </h2>
+      <p>Upload a video to start creating clips.</p>
+      <div
+        className={"drop " + (drag ? "drag" : "")}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDrag(true);
+        }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDrag(false);
+          void submit(e.dataTransfer.files[0]);
+        }}
+      >
+        <span className="uploadicon">
+          <UploadCloud size={26} />
+        </span>
+        <h3>
+          {progress === null
+            ? "Drop your video here"
+            : progress === 100
+              ? "Reading video metadata…"
+              : "Uploading " + progress + "%"}
+        </h3>
+        <span className="tiny">
+          MP4, MOV, MKV <i>·</i> Up to 2 GB
+        </span>
+        {progress === null ? (
+          <button className="primary" onClick={() => input.current?.click()}>
+            <FolderOpen size={15} />
+            Browse files
+          </button>
+        ) : (
+          <button className="secondary" onClick={() => abort.current?.abort()}>
+            Cancel upload
+          </button>
+        )}
+        <input
+          type="file"
+          hidden
+          ref={input}
+          accept=".mp4,.mov,.mkv"
+          onChange={(e) => void submit(e.target.files?.[0])}
+        />
+      </div>
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+const steps = [
+  {
+    icon: UploadCloud,
+    title: "Upload your video",
+    desc: "Choose a file or drop it into the studio.",
+  },
+  {
+    icon: SlidersHorizontal,
+    title: "Set your clip duration",
+    desc: "Choose a length that fits your content.",
+  },
+  {
+    icon: Scissors,
+    title: "Split and export",
+    desc: "Preview your clips and download them.",
+  },
+];
+function GuideCard() {
+  return (
+    <section className="card guide">
+      <h2>
+        <Layers3 />
+        How it works
+      </h2>
+      <p>From source video to finished clips.</p>
+      <div className="steps">
+        {steps.map(({ icon: Icon, title, desc }) => (
+          <div className="step" key={title}>
+            <span>
+              <Icon size={18} />
+            </span>
+            <div>
+              <h4>{title}</h4>
+              <p>{desc}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+function Hero() {
+  return (
+    <section className="hero">
+      <div className="heroCopy">
+        <div className="kicker">
+          <b /> VIDEO SPLITTING STUDIO
+        </div>
+        <h1>
+          One video.
+          <br />
+          <em>Endless possibilities.</em>
+        </h1>
+        <p>
+          Turn long videos into perfectly sized clips.
+          <br />
+          Upload, set your duration, and split.
+        </p>
+      </div>
+      <div className="viewfinder">
+        <i />
+        <i />
+        <i />
+        <i />
+        <span>
+          <b /> SOURCE PREVIEW
+        </span>
+        <div className="heroTime">
+          00:01:08 <strong>/</strong> ALPINE ESCAPE
+        </div>
+      </div>
+    </section>
+  );
+}
+function Samples({ full = false }: { full?: boolean }) {
+  const [busy, setBusy] = useState(""),
+    [error, setError] = useState("");
+  const navigate = useNavigate();
+  async function open(key: string) {
+    setBusy(key);
+    setError("");
+    try {
+      const { data } = await axios.post<Job>("/api/samples/" + key);
+      navigate("/editor/" + data.id);
+    } catch {
+      setError("Could not open the sample. Please try again.");
+    } finally {
+      setBusy("");
+    }
+  }
+  return (
+    <section className="sampleSection">
+      <div className="sectionTitle">
+        <div>
+          <h2>{full ? "Sample library" : "Sample projects"}</h2>
+          <p>Explore the editor with a ready-to-split video.</p>
+        </div>
+        {!full && (
+          <Link to="/samples">
+            View library <ArrowRight size={15} />
+          </Link>
+        )}
+      </div>
+      <div className="samplegrid">
+        {samples.map((s) => (
+          <button
+            className="sample"
+            key={s.key}
+            disabled={!!busy}
+            onClick={() => void open(s.key)}
+          >
+            <div
+              className="thumb"
+              style={{ backgroundImage: "url(/" + s.key + ".jpg)" }}
+            >
+              <span className="play">
+                {busy === s.key ? (
+                  <LoaderCircle />
+                ) : (
+                  <Play size={15} fill="currentColor" />
+                )}
+              </span>
+              <span className="duration">01:08</span>
+            </div>
+            <div className="sampletext">
+              <div>
+                <h3>{s.name}</h3>
+                <span>
+                  {s.category} <i>·</i> MP4
+                </span>
+              </div>
+              <ArrowUpRight size={17} />
+            </div>
+          </button>
+        ))}
+      </div>
+      {error && <p role="alert">{error}</p>}
+    </section>
+  );
+}
+function Projects() {
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["projects"],
+    queryFn: async () => (await axios.get<Job[]>("/api/jobs")).data,
+  });
+  return (
+    <>
+      <h1 className="pagetitle">My projects</h1>
+      <p className="subtitle">Videos and splits in your workspace.</p>
+      {isLoading ? (
+        "Loading projects…"
+      ) : isError ? (
+        "Projects could not be loaded."
+      ) : data?.length ? (
+        <div className="card projectlist">
+          {data.map((j) => (
+            <Link to={"/editor/" + j.id} key={j.id}>
+              <Film />
+              <div>
+                <b>{j.video.name}</b>
+                <p>
+                  {j.state} · {Math.ceil(j.video.duration)} seconds
+                </p>
+              </div>
+              <ChevronRight />
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <div className="card empty">
+          <FolderClosed />
+          <h2>Your projects will appear here</h2>
+          <Link className="primary" to="/upload">
+            Upload a video
+          </Link>
+        </div>
+      )}
+    </>
+  );
+}
+function Help() {
+  return (
+    <>
+      <h1 className="pagetitle">Help & guide</h1>
+      <section className="card">
+        <h2>Download the Slicrr project</h2>
+        <p>Get the source code, sample videos, tests, and local setup instructions.</p>
+        <a className="primary" href="/slicrr-source.zip" download="slicrr-source.zip">Download source ZIP</a>
+      </section>
+      <GuideCard />
+      <section className="card faq">
+        <h2>Common questions</h2>
+        {[
+          [
+            "Which files can I upload?",
+            "Choose an MP4, MOV, or MKV video up to 2 GB and 60 minutes long.",
+          ],
+          [
+            "What happens to the last clip?",
+            "The final clip keeps the remaining footage, even when it is shorter than your selected duration.",
+          ],
+          [
+            "How do I download my clips?",
+            "Open a completed project to preview clips, download individual MP4 files, or export a ZIP archive.",
+          ],
+          [
+            "Where are my projects saved?",
+            "This development studio stores videos on the server. Your guest cookie gives this browser access to your projects.",
+          ],
+        ].map(([q, a]) => (
+          <details key={q}>
+            <summary>{q}</summary>
+            <p>{a}</p>
+          </details>
+        ))}
+      </section>
+    </>
+  );
+}
+
+function Identity() {
+  const { data } = useAccount()
+
+  return (
+    <Link
+      className="identity"
+      to={data?.enabled ? "/account" : "/"}
+    >
+      <span className="avatar">
+        {data?.name?.slice(0, 1).toUpperCase() || "G"}
+      </span>
+
+      <div>
+        <b>{data?.name || "Guest workspace"}</b>
+
+        <span>
+          {data?.email
+            ? "Account settings"
+            : data?.enabled
+              ? "Sign in or register"
+              : "Personal studio"}
+        </span>
+      </div>
+    </Link>
+  )
+}
+
+export default function App() {
+  const { data: me } = useAccount()
+
+  const [dark, setDark] = useState(
+      () => {
+        try { return localStorage.getItem("theme") === "dark"; }
+        catch { return false; }
+      },
+    ),
+    [menu, setMenu] = useState(false);
+  const { pathname } = useLocation();
+  const name =
+    nav.find((n) => n.path === pathname)?.name ||
+    (pathname.startsWith("/editor")
+      ? "Clip editor"
+      : pathname === "/upload"
+        ? "Upload"
+        : pathname==="/account"?"Account":"Help & guide");
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    try { localStorage.setItem("theme", dark ? "dark" : "light"); }
+    catch { /* Embedded browsers may limit persistence to the current page. */ }
+  }, [dark]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    setMenu(false);
+  }, [pathname]);
+  return (
+    <div className="shell">
+      {menu && (
+        <button
+          aria-label="Close navigation"
+          className="scrim"
+          onClick={() => setMenu(false)}
+        />
+      )}
+      <aside className={menu ? "opened" : ""}>
+        <Sidebar close={() => setMenu(false)} />
+      </aside>
+      <div className="main">
+        <header>
+          <div className="crumb">
+            <button
+              className="mobile icon"
+              onClick={() => setMenu(true)}
+              aria-label="Open navigation"
+            >
+              <Menu />
+            </button>
+            <PanelLeft size={17} className="desktop" />
+            <i />
+            Workspace <ChevronRight size={13} />
+            <b>{name}</b>
+          </div>
+          
+{me?.enabled && (
+  <Link className="account-link" to="/account">
+    {me.email ? "Account" : "Sign in"}
+  </Link>
+)}
+
+<button className="theme icon"
+            onClick={() => setDark(!dark)}
+            aria-label={dark ? "Use light theme" : "Use dark theme"}
+          >
+            {dark ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+        </header>
+        <main>
+          <Routes><Route path="/account" element={<Account/>}/>
+            <Route
+              path="/"
+              element={
+                <>
+                  <Hero />
+                  <div className="workgrid">
+                    <UploadBox />
+                    <GuideCard />
+                  </div>
+                  <Samples />
+                </>
+              }
+            />
+            <Route path="/upload" element={<UploadBox />} />
+            <Route path="/samples" element={<Samples full />} />
+            <Route path="/projects" element={<Projects />} />
+            <Route path="/editor/:id" element={<Editor />} />
+            <Route path="/help" element={<Help />} />
+            <Route
+              path="*"
+              element={
+                <>
+                  <h1>Page unavailable</h1>
+                  <Link to="/">Return to studio</Link>
+                </>
+              }
+            />
+          </Routes>
+        </main>
+        <footer>
+          <span>
+            <MonitorPlay size={14} /> Slicrr Studio
+          </span>
+          <span>
+            <Clock3 size={13} /> v{metadata.version}
+          </span>
+        </footer>
+      </div>
+    </div>
+  );
+}

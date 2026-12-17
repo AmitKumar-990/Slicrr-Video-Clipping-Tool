@@ -1,0 +1,51 @@
+export const limits = {
+  bytes: 2 * 1024 ** 3,
+  seconds: 3600,
+  minClip: 50,
+  maxClip: 300,
+};
+export type Video = {
+  name: string;
+  duration: number;
+  width: number;
+  height: number;
+  size: number;
+  codec: string;
+  format: string;
+};
+
+export type Asset = {
+  id: string;
+  kind: "image" | "video";
+  format: string;
+  version: number;
+};
+
+export type Job = {
+  cloud?: {
+    source: Asset;
+    files: Record<string, Asset>;
+  };
+
+  id: string;
+  owner: string;
+  video: Video;
+  created: number;
+  seconds: number;
+  state:
+    "ready" | "queued" | "processing" | "complete" | "failed" | "cancelled";
+  progress: number;
+  clips: number;
+  error?: string;
+};
+export const samples = [
+  { key: "alpine", name: "Alpine escape", category: "Landscape" },
+  { key: "coast", name: "Ocean in motion", category: "Seascape" },
+  { key: "forest", name: "Into the forest", category: "Nature" },
+] as const;
+export function segments(duration: number, seconds: number) {
+  return Array.from({ length: Math.ceil(duration / seconds) }, (_, i) => ({
+    start: i * seconds,
+    length: Math.min(seconds, duration - i * seconds),
+  }));
+}

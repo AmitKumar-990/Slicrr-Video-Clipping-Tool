@@ -1,0 +1,1 @@
+{"name":"@slicrr/frontend","private":true,"type":"module","dependencies":{"react":"^19","react-dom":"^19","react-router-dom":"^7","@tanstack/react-query":"^5","lucide-react":"^0.468","axios":"^1","tailwindcss":"^4","@tailwindcss/vite":"^4"}}

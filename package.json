@@ -1,0 +1,40 @@
+{
+  "name": "slicrr",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "frontend",
+    "backend",
+    "packages/shared"
+  ],
+  "scripts": {
+    "dev": "tsx backend/src/server.ts",
+    "worker": "tsx backend/src/worker.ts",
+    "migrate": "tsx backend/src/migrate.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && vite build frontend && npm run package:source",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "package:source": "node scripts/package-source.mjs",
+    "check:cloudinary": "tsx backend/src/check-cloudinary.ts"
+  },
+  "devDependencies": {
+    "@types/archiver": "^6",
+    "@types/express": "^5",
+    "@types/multer": "^2",
+    "@types/node": "^24",
+    "@types/pg": "^8",
+    "@types/proper-lockfile": "^4.1.4",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "drizzle-kit": "^0.31",
+    "eslint": "^9",
+    "prettier": "^3",
+    "tsx": "^4.20",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8",
+    "vite": "^7.3.0",
+    "vitest": "^3.2.4"
+  }
+}
