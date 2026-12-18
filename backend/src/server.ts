@@ -160,11 +160,13 @@ const newDir = async (
   next: express.NextFunction,
 ) => {
   res.locals.id = randomUUID();
+  res.locals.stage = "staging";
   await mkdir(jobDir(res.locals.id));
   next();
 };
 async function register(res: Response, name: string) {
   const id = res.locals.id;
+  res.locals.stage = "ffprobe";
   const video = await probe(path.join(jobDir(id), "source"), name);
   const j: Job = {
     id,
@@ -178,6 +180,7 @@ async function register(res: Response, name: string) {
   };
   
 if (media.enabled) {
+  res.locals.stage = "cloudinary";
   j.cloud = {
     source: await media.put(
       path.join(jobDir(id), "source"),
@@ -189,6 +192,7 @@ if (media.enabled) {
 }
 
 try {
+  res.locals.stage = "database";
   await store.create(j);
 } catch (error) {
   if (j.cloud && !(await store.get(id))) {
@@ -226,6 +230,7 @@ api.post("/videos", newDir, upload.single("video"), async (req, res) => {
 api.post("/samples/:key", newDir, async (req, res) => {
   const sample = samples.find((s) => s.key === req.params.key);
   if (!sample) throw Error("Unknown sample");
+  res.locals.stage = "sample-copy";
   await copyFile(
     path.resolve("backend/samples", sample.key + ".mp4"),
     path.join(jobDir(res.locals.id), "source"),
@@ -360,7 +365,14 @@ const errors: ErrorRequestHandler = (err, _req, res, _next) => {
     void rm(jobDir(res.locals.id), { recursive: true, force: true }).catch(
       () => {},
     );
-  log.warn({ type: err.name }, "Request failed");
+  log.warn({
+    stage: res.locals.stage || "request",
+    code: err?.code || err?.cause?.code,
+    http: err?.http_code || err?.error?.http_code,
+    reason: String(err?.message || err?.error?.message).match(
+      /invalid signature|unknown api key|invalid cloud name|disabled|timeout|quota|media processing failed|unsupported video|permission denied|fetch failed/i
+    )?.[0]
+  }, "Request failed");
   res
     .status(400)
     .json({
