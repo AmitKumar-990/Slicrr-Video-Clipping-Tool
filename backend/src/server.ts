@@ -365,6 +365,18 @@ const errors: ErrorRequestHandler = (err, _req, res, _next) => {
     void rm(jobDir(res.locals.id), { recursive: true, force: true }).catch(
       () => {},
     );
+
+  if (
+    err?.code === "ERR_STREAM_PREMATURE_CLOSE" &&
+    res.destroyed
+  ) {
+    log.debug(
+      {route: _req.route?.path},
+      "Stream closed early"
+    )
+    return
+  }
+
   log.warn({
     stage: res.locals.stage || "request",
     code: err?.code || err?.cause?.code,
@@ -373,6 +385,10 @@ const errors: ErrorRequestHandler = (err, _req, res, _next) => {
       /invalid signature|unknown api key|invalid cloud name|disabled|timeout|quota|media processing failed|unsupported video|permission denied|fetch failed/i
     )?.[0]
   }, "Request failed");
+
+  if (res.destroyed || res.writableEnded) return
+
+  if (res.headersSent) return _next(err)
   res
     .status(400)
     .json({

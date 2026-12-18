@@ -1,3 +1,4 @@
+import WaitNote from "./WaitNote"
 import { useEffect, useRef, useState } from "react";
 import {
   Routes,
@@ -151,12 +152,16 @@ export function UploadBox() {
           {progress === null
             ? "Drop your video here"
             : progress === 100
-              ? "Reading video metadata…"
+              ? "Preparing your video…"
               : "Uploading " + progress + "%"}
         </h3>
-        <span className="tiny">
+        {progress !== null ? (
+    <WaitNote
+      phase={progress < 100 ? "upload" : "prepare"}
+    />
+  ) : <span className="tiny">
           MP4, MOV, MKV <i>·</i> Up to 2 GB
-        </span>
+        </span>}
         {progress === null ? (
           <button className="primary" onClick={() => input.current?.click()}>
             <FolderOpen size={15} />

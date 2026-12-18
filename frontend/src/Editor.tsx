@@ -1,3 +1,4 @@
+import WaitNote from "./WaitNote"
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -191,7 +192,13 @@ export default function Editor() {
                   ? "Split cancelled."
                   : ""}
           </p>
-          {busy && <progress max="100" value={j.progress} />}{" "}
+          {busy && <>
+    <progress max="100" value={j.progress} />
+    <WaitNote
+      key={j.id}
+      phase={j.state === "queued" ? "queue" : "split"}
+    />
+  </>}{" "}
           {err && <p role="alert">{err}</p>}
         </section>
       </div>
