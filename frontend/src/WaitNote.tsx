@@ -69,13 +69,19 @@ const [offset] = useState(() =>
   Math.floor(Math.random() * lines[phase].length)
 )
 
+
+  const delay =
+    phase === "upload" || phase === "prepare"
+      ? 60000
+      : 8000
+
   useEffect(() => {
     const timer = setInterval(() => {
       set(n => n + 1)
-    }, 8000)
+    }, delay)
 
     return () => clearInterval(timer)
-  }, [])
+  }, [delay])
 
   if (i < 0) return null
 

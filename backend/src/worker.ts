@@ -52,7 +52,19 @@ let percent = 0;
 await mkdir(out, { recursive: true });
 
 if (j.cloud) {
-  await media.load(j.cloud.source, source, signal.signal);
+  
+  try {
+    const { link } = await import("node:fs/promises")
+
+    await link(
+      path.join(dir, "source"),
+      source
+    )
+
+    log.info("Reused uploaded video")
+  } catch {
+    await media.load(j.cloud.source, source, signal.signal);
+  }
 }
 
       const pieces = segments(j.video.duration, j.seconds);
@@ -127,7 +139,8 @@ if (j.cloud) {
         );
 
   if (j.cloud) {
-    for (const ext of ["mp4", "jpg"]) {
+    const results = await Promise.allSettled(
+    ["mp4", "jpg"].map(async ext => {
       signal.signal.throwIfAborted();
 
       const name = i + "." + ext;
@@ -137,7 +150,12 @@ if (j.cloud) {
         "slicrr/" + j.id + "/" + token + "/" + i,
         ext === "jpg" ? "image" : "video"
       );
-    }
+    })
+  )
+
+  for (const r of results) {
+    if (r.status === "rejected") throw r.reason
+  }
   }
 }
 

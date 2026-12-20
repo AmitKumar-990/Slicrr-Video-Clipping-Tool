@@ -164,7 +164,19 @@ const newDir = async (
   await mkdir(jobDir(res.locals.id));
   next();
 };
+
+const recent = new Map<string, NodeJS.Timeout>()
+
+function expire(file: string) {
+  clearTimeout(recent.get(file))
+  recent.delete(file)
+
+  void rm(file, { force: true })
+    .catch(() => log.warn("Cache cleanup failed"))
+}
+
 async function register(res: Response, name: string) {
+  const started = Date.now()
   const id = res.locals.id;
   res.locals.stage = "ffprobe";
   const video = await probe(path.join(jobDir(id), "source"), name);
@@ -203,11 +215,24 @@ try {
 
 delete res.locals.id;
 
+
 if (j.cloud) {
-  await rm(path.join(jobDir(id), "source"), {
-    force: true
-  }).catch(() => log.warn("Check staging files"));
+  const file = path.join(jobDir(id), "source")
+
+  recent.set(
+    file,
+    setTimeout(() => expire(file), 600000).unref()
+  )
+
+  if (recent.size > 2) {
+    expire([...recent.keys()][0])
+  }
 }
+
+log.info(
+  { ms: Date.now() - started },
+  "Video preparation finished"
+)
 
   res.status(201).json(j);
 }

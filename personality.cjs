@@ -7,24 +7,24 @@ const app = ui + "App.tsx"
 const editor = ui + "Editor.tsx"
 
 if (fs.existsSync(note)) {
-    throw Error("Update already installed")
+  throw Error("Update already installed")
 }
 
 const read = f => fs.readFileSync(f, "utf8")
 
 const edit = (f, a, b) => {
-    const s = read(f)
-    if (!s.includes(a)) {
-        throw Error("Check " + f)
-    }
-    return s.replace(a, b)
+  const s = read(f)
+  if (!s.includes(a)) {
+    throw Error("Check " + f)
+  }
+  return s.replace(a, b)
 }
 
 // Prevent duplicate responses on interrupted streams
 
 const marker = '  log.warn({\n    stage:'.replace(
-    /\n/,
-    read(server).includes("\r\n") ? "\r\n" : "\n"
+  /\n/,
+  read(server).includes("\r\n") ? "\r\n" : "\n"
 )
 
 const api = edit(server, marker, `
@@ -41,8 +41,8 @@ const api = edit(server, marker, `
 
   log.warn({
     stage:`).replace(
-    '  }, "Request failed");',
-    `  }, "Request failed");
+  '  }, "Request failed");',
+  `  }, "Request failed");
 
   if (res.destroyed || res.writableEnded) return
 
@@ -54,29 +54,29 @@ const api = edit(server, marker, `
 const imp = 'import WaitNote from "./WaitNote"\n'
 
 const home = imp + edit(
-    app,
-    '<span className="tiny">',
-    `{progress !== null ? (
+  app,
+  '<span className="tiny">',
+  `{progress !== null ? (
     <WaitNote
       phase={progress < 100 ? "upload" : "prepare"}
     />
   ) : <span className="tiny">`
 )
-    .replace(
-        /<\/span>(\s*\{progress === null \?)/,
-        '</span>}$1'
-    )
-    .replace(
-        "Reading video metadata",
-        "Preparing your video"
-    )
+  .replace(
+    /<\/span>(\s*\{progress === null \?)/,
+    '</span>}$1'
+  )
+  .replace(
+    "Reading video metadata",
+    "Preparing your video"
+  )
 
 // Update splitting screen
 
 const clips = imp + edit(
-    editor,
-    '{busy && <progress max="100" value={j.progress} />}',
-    `{busy && <>
+  editor,
+  '{busy && <progress max="100" value={j.progress} />}',
+  `{busy && <>
     <progress max="100" value={j.progress} />
     <WaitNote
       key={j.id}
@@ -161,7 +161,7 @@ const [offset] = useState(() =>
   useEffect(() => {
     const timer = setInterval(() => {
       set(n => n + 1)
-    }, 60000)
+    }, 8000)
 
     return () => clearInterval(timer)
   }, [])
