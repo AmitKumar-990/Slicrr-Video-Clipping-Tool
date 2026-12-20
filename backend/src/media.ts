@@ -30,6 +30,7 @@ export async function probe(source: string, name: string): Promise<Video> {
     await run(process.env.FFPROBE_PATH || "ffprobe", [
       "-v",
       "error",
+      "-threads", "1",
       "-protocol_whitelist",
       "file",
       "-format_whitelist",
@@ -59,6 +60,10 @@ export async function probe(source: string, name: string): Promise<Video> {
     width: v.width,
     height: v.height,
     size: (await stat(source)).size,
+    copySafe: v.codec_name === "h264" && v.pix_fmt === "yuv420p" &&
+      info.format.format_name.split(",").includes("mp4") &&
+      info.streams.every((s: {codec_type: string; codec_name: string}) =>
+        s.codec_type !== "audio" || s.codec_name === "aac"),
     codec: v.codec_name,
     format: info.format.format_name,
   };

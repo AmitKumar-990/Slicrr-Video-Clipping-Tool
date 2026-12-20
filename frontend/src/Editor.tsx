@@ -20,9 +20,11 @@ export default function Editor() {
   const { data: j, isError } = useQuery({
     queryKey: ["job", id],
     queryFn: async () => (await axios.get<Job>(url)).data,
+    retry: (count, e) => count < 2 && axios.isAxiosError(e) && (e.response?.status ?? 500) >= 500,
+    retryDelay: 3000,
     refetchInterval: (q) =>
       ["queued", "processing"].includes(q.state.data?.state || "")
-        ? 800
+        ? 4000
         : false,
   });
   const [seconds, setSeconds] = useState("60"),
@@ -55,8 +57,11 @@ export default function Editor() {
       void qc.invalidateQueries({ queryKey: ["projects"] });
       setSelected([]);
       setPreview(null);
-    } catch {
-      setErr("Action unsuccessful. Refresh the project and try again.");
+    } catch (e) {
+      void qc.invalidateQueries({queryKey:["job", id]});
+      setErr(axios.isAxiosError(e) && (e.response?.status ?? 500) >= 500
+        ? "Server interrupted. Check the project status before trying again."
+        : "Action unsuccessful. Refresh the project and try again.");
     } finally {
       setSending(false);
     }
@@ -67,6 +72,7 @@ export default function Editor() {
         <ArrowLeft size={15} />
         My projects
       </Link>
+      {isError && <p role="alert">Could not refresh this project. Showing the last known status.</p>}
       <h1 className="pagetitle">{j.video.name}</h1>
       <p className="subtitle">
         {j.video.width} × {j.video.height} · {stamp(j.video.duration)} ·{" "}
@@ -171,6 +177,8 @@ export default function Editor() {
                 stamp(parts.at(-1)!.length)
               : "Choose 50 to 300 seconds."}
           </p>
+          {Math.max(j.video.width,j.video.height)>1920 || Math.min(j.video.width,j.video.height)>1080 ?
+            <p>Re-encoded clips are limited to 1080p. Compatible single clips keep their original resolution.</p> : null}
           <button
             className="primary"
             disabled={sending || (!busy && !valid)}

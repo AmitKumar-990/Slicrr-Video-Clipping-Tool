@@ -3,9 +3,10 @@ import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { init, data, log, local } from "./config";
 import { claim, update, list } from "./store";
-import { run, ffmpeg, probe } from "./media";
+import { run, ffmpeg } from "./media";
 import { segments } from "../../packages/shared";
 import * as media from "./cloud";
+import { exportClip, thumbnail } from "./export";
 await init();
 await run(ffmpeg, ["-version"]);
 await run(process.env.FFPROBE_PATH || "ffprobe", ["-version"]);
@@ -17,7 +18,7 @@ for (;;) {
   try {
     const entry = await claim();
     if (!entry) {
-      await delay(600);
+      await delay(2500);
       continue;
     }
     const { j, token } = entry;
@@ -46,7 +47,7 @@ let percent = 0;
       } catch {
         signal.abort();
       }
-    }, 1000);
+    }, 3000);
     try {
       
 await mkdir(out, { recursive: true });
@@ -70,46 +71,7 @@ if (j.cloud) {
       const pieces = segments(j.video.duration, j.seconds);
       for (const [i, p] of pieces.entries()) {
         const clip = path.join(out, i + ".mp4");
-        await run(
-          ffmpeg,
-          [
-            "-nostdin",
-            "-y",
-            "-v",
-            "error",
-            "-progress",
-            "pipe:1",
-            "-protocol_whitelist",
-            "file",
-            "-format_whitelist",
-            "mov,matroska,webm",
-            "-ss",
-            String(p.start),
-            "-i",
-            source,
-            "-t",
-            String(p.length),
-            "-map",
-            "0:v:0",
-            "-map",
-            "0:a:0?",
-            "-vf",
-            "pad=ceil(iw/2)*2:ceil(ih/2)*2",
-            "-c:v",
-            "libx264",
-            "-threads",
-            "2",
-            "-preset",
-            "veryfast",
-            "-pix_fmt",
-            "yuv420p",
-            "-c:a",
-            "aac",
-            "-movflags",
-            "+faststart",
-            clip,
-          ],
-          signal.signal,
+        const mode = await exportClip(source, j.video, p, clip, signal.signal,
           (s) => {
             const m = s.match(/out_time_us=(\d+)/);
             if (m)
@@ -121,22 +83,8 @@ if (j.cloud) {
               );
           },
         );
-        await probe(clip, i + ".mp4");
-        await run(
-          ffmpeg,
-          [
-            "-v",
-            "error",
-            "-i",
-            clip,
-            "-vframes",
-            "1",
-            "-vf",
-            "scale=400:-2",
-            path.join(out, i + ".jpg"),
-          ],
-          signal.signal,
-        );
+        log.info({mode, clip:i+1}, "Clip exported");
+        await thumbnail(clip, path.join(out, i + ".jpg"), signal.signal);
 
   if (j.cloud) {
     const results = await Promise.allSettled(
@@ -187,6 +135,7 @@ if (published && j.cloud) {
 
 } catch (error) {
   if (committing) throw error;
+  log.warn({reason: signal.signal.aborted ? "cancelled or lease lost" : "media or storage failure"}, "Split stopped");
 
       await update(
         {

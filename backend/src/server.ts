@@ -67,6 +67,8 @@ import {
   toNodeHandler
 } from "better-auth/node"
 
+app.get("/api/health", (_req, res) => res.set("Cache-Control", "no-store").json({ ok: true }));
+
 if (auth) {
   app.all("/api/auth/*rest", toNodeHandler(auth))
 }
@@ -147,7 +149,7 @@ api.post("/me/import", async (req, res) => {
   res.json({ moved: result.rowCount })
 })
 
-api.get("/health", (_req, res) => res.json({ ok: true }));
+
 api.get("/jobs", async (_req, res) =>
   res.json(
     (await store.list(res.locals.owner)).sort((a, b) => b.created - a.created),
@@ -414,6 +416,9 @@ const errors: ErrorRequestHandler = (err, _req, res, _next) => {
   if (res.destroyed || res.writableEnded) return
 
   if (res.headersSent) return _next(err)
+  if (res.locals.stage === "database" || res.locals.stage === "cloudinary") {
+    return res.status(503).json({error:"Storage is temporarily unavailable. Check My projects before retrying."});
+  }
   res
     .status(400)
     .json({
@@ -426,8 +431,16 @@ const errors: ErrorRequestHandler = (err, _req, res, _next) => {
 app.use(errors);
 const root = path.resolve("frontend/dist");
 
+app.use((req,res,next) => {
+  if (process.env.SLICRR_SITE_URL && process.env.RENDER_EXTERNAL_URL &&
+      site !== new URL(process.env.RENDER_EXTERNAL_URL).origin && req.method === "GET") {
+    return res.redirect(302, site + req.originalUrl);
+  }
+  if (req.path !== "/") res.set("X-Robots-Tag", "noindex");
+  next();
+});
 app.use(express.static(root));
-app.get("/{*rest}", (_req, res) => res.sendFile(path.join(root, "index.html")));
+app.get("/{*rest}", (_req, res) => res.sendFile(path.join(root, "app.html")));
 app.listen(Number(process.env.PORT || 3000), "0.0.0.0", () =>
   log.info("Slicrr listening"),
 );

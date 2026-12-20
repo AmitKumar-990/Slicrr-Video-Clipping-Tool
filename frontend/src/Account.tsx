@@ -8,16 +8,21 @@ export function useAccount() {
   return useQuery({
     queryKey: ["me"],
 
-    queryFn: async () =>
-      (await axios.get<{
+    queryFn: async () => {
+      const me = (await axios.get<{
         name?: string
         email?: string
         enabled: boolean
         google: boolean
         guestCount: number
-      }>("/api/me")).data,
+      }>("/api/me")).data;
+      if(typeof me?.enabled !== "boolean") throw Error("Service starting");
+      return me;
+    },
 
-    staleTime: 10000
+    retry: 2,
+    retryDelay: 5000,
+    staleTime: 60000
   })
 }
 

@@ -6,12 +6,11 @@ services:
     region: singapore
     branch: main
 
-    buildCommand: npm ci --include=dev && ffmpeg -version && ffprobe -version && npm run build
+    buildCommand: npm ci --include=dev && ffmpeg -version && ffprobe -version && npm run build && npm run build:server && npm run migrate
 
     startCommand: >-
-      export BETTER_AUTH_URL="$RENDER_EXTERNAL_URL" &&
-      npm run migrate &&
-      exec node --import tsx --input-type=module -e 'await Promise.all([import("./backend/src/server.ts"),import("./backend/src/worker.ts")])'
+      export BETTER_AUTH_URL="${SLICRR_SITE_URL:-$RENDER_EXTERNAL_URL}" &&
+      exec node --input-type=module -e 'await Promise.all([import("./backend/dist/server.js"),import("./backend/dist/worker.js")])'
 
     healthCheckPath: /api/health
 

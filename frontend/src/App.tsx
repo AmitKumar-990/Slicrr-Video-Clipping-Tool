@@ -1,3 +1,4 @@
+import {waitForServer} from "./ready";
 import WaitNote from "./WaitNote"
 import { useEffect, useRef, useState } from "react";
 import {
@@ -37,6 +38,9 @@ import {
 import { limits, samples, type Job } from "../../packages/shared";
 import Editor from "./Editor";
 import metadata from "../../package.json";
+declare const SLICRR_BYTES: number;
+const maxBytes = typeof SLICRR_BYTES === 'number' ? SLICRR_BYTES : limits.bytes;
+const uploadLimit = maxBytes === limits.bytes ? "2 GB" : Math.floor(maxBytes/1e6)+" MB";
 const nav = [
   { name: "Studio overview", path: "/", icon: PanelsTopLeft },
   { name: "My projects", path: "/projects", icon: FolderClosed },
@@ -89,14 +93,15 @@ export function UploadBox() {
     abort = useRef<AbortController | null>(null);
   const [drag, setDrag] = useState(false),
     [error, setError] = useState(""),
+    [waking, setWaking] = useState(false),
     [progress, setProgress] = useState<number | null>(null);
   const navigate = useNavigate();
   useEffect(() => () => abort.current?.abort(), []);
   async function submit(file?: File) {
     if (!file || abort.current) return;
     setError("");
-    if (!/\.(mp4|mov|mkv)$/i.test(file.name) || file.size > limits.bytes) {
-      setError("Choose an MP4, MOV, or MKV under 2 GB.");
+    if (!/\.(mp4|mov|mkv)$/i.test(file.name) || file.size > maxBytes) {
+      setError("Choose an MP4, MOV, or MKV up to " + uploadLimit + ".");
       return;
     }
     const form = new FormData();
@@ -104,7 +109,11 @@ export function UploadBox() {
     const controller = new AbortController();
     abort.current = controller;
     setProgress(0);
+    setWaking(true);
     try {
+      await waitForServer(controller.signal);
+      controller.signal.throwIfAborted();
+      setWaking(false);
       const { data } = await axios.post<Job>("/api/videos", form, {
         signal: controller.signal,
         onUploadProgress: (e) =>
@@ -112,14 +121,15 @@ export function UploadBox() {
       });
       navigate("/editor/" + data.id);
     } catch (e) {
-      if (!axios.isCancel(e))
+      if (!controller.signal.aborted && !axios.isCancel(e))
         setError(
           axios.isAxiosError(e)
             ? e.response?.data?.error ||
                 "Upload interrupted. Choose the file to retry."
-            : "Upload failed.",
+            : "The server is still starting. Please try again shortly.",
         );
     } finally {
+      setWaking(false);
       setProgress(null);
       abort.current = null;
       if (input.current) input.current.value = "";
@@ -151,16 +161,16 @@ export function UploadBox() {
         <h3>
           {progress === null
             ? "Drop your video here"
-            : progress === 100
+            : waking ? "Connecting to the video server…" : progress === 100
               ? "Preparing your video…"
               : "Uploading " + progress + "%"}
         </h3>
-        {progress !== null ? (
+        {waking ? <span role="status">First visit after a break? This can take a minute.</span> : progress !== null ? (
     <WaitNote
       phase={progress < 100 ? "upload" : "prepare"}
     />
   ) : <span className="tiny">
-          MP4, MOV, MKV <i>·</i> Up to 2 GB
+          MP4, MOV, MKV <i>·</i> Up to {uploadLimit}
         </span>}
         {progress === null ? (
           <button className="primary" onClick={() => input.current?.click()}>
@@ -234,7 +244,7 @@ function Hero() {
     <section className="hero">
       <div className="heroCopy">
         <div className="kicker">
-          <b /> VIDEO SPLITTING STUDIO
+          <b /> ONLINE VIDEO SPLITTER
         </div>
         <h1>
           One video.
@@ -242,9 +252,9 @@ function Hero() {
           <em>Endless possibilities.</em>
         </h1>
         <p>
-          Turn long videos into perfectly sized clips.
+          Split MP4, MOV or MKV videos online.
           <br />
-          Upload, set your duration, and split.
+          Choose a length and download your clips.
         </p>
       </div>
       <div className="viewfinder">
@@ -270,6 +280,7 @@ function Samples({ full = false }: { full?: boolean }) {
     setBusy(key);
     setError("");
     try {
+      await waitForServer();
       const { data } = await axios.post<Job>("/api/samples/" + key);
       navigate("/editor/" + data.id);
     } catch {
@@ -324,6 +335,7 @@ function Samples({ full = false }: { full?: boolean }) {
           </button>
         ))}
       </div>
+      {busy && <p role="status">Opening your sample. The server may take a minute to wake up.</p>}
       {error && <p role="alert">{error}</p>}
     </section>
   );
@@ -382,7 +394,7 @@ function Help() {
         {[
           [
             "Which files can I upload?",
-            "Choose an MP4, MOV, or MKV video up to 2 GB and 60 minutes long.",
+            "Choose an MP4, MOV, or MKV video up to " + uploadLimit + " and 60 minutes long.",
           ],
           [
             "What happens to the last clip?",

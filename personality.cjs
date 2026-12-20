@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- CommonJS updater */
 const fs = require("fs")
 
 const server = "backend/src/server.ts"

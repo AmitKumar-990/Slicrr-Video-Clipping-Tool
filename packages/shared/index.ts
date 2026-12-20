@@ -11,6 +11,7 @@ export type Video = {
   height: number;
   size: number;
   codec: string;
+  copySafe?: boolean;
   format: string;
 };
 

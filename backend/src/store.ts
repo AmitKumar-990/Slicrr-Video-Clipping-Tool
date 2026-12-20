@@ -6,9 +6,10 @@ import { readFile, writeFile, rename, readdir } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type { Job } from "../../packages/shared";
-import { data, dbUrl, local } from "./config";
+import { data, dbUrl, local, log } from "./config";
 import { jobs } from "./schema";
-export const pool = new pg.Pool({ connectionString: dbUrl });
+export const pool = new pg.Pool({ connectionString: dbUrl, connectionTimeoutMillis: 15000, max: 6 });
+pool.on("error", (error) => log.warn({type:error.name}, "Idle database connection dropped"));
 const orm = drizzle(pool);
 const file = (id: string) => path.join(data, id, "job.json");
 async function save(j: Job) {

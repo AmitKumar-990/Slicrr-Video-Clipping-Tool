@@ -1,5 +1,4 @@
 import { readFile } from "node:fs/promises";
-import pg from "pg";
 import { dbUrl } from "./config";
 if (!dbUrl) throw Error("Set DATABASE_URL before running migrations");
 
