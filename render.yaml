@@ -15,6 +15,9 @@ services:
     healthCheckPath: /api/health
 
     envVars:
+      - key: SLICRR_SITE_URL
+        value: https://slicrr.pages.dev
+
       - key: NODE_VERSION
         value: "24"
 

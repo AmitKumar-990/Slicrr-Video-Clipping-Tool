@@ -432,7 +432,12 @@ app.use(errors);
 const root = path.resolve("frontend/dist");
 
 app.use((req,res,next) => {
-  if (process.env.SLICRR_SITE_URL && process.env.RENDER_EXTERNAL_URL &&
+  // Existing guest cookies are scoped to Render. Keep their project links and
+  // static assets available. The API still verifies ownership for each request.
+  const oldProject = (req.path === "/projects" || req.path.startsWith("/editor/")) &&
+    /(?:^|; *)guest=/.test(req.headers.cookie ?? "");
+  const asset = req.path.startsWith("/assets/") || /^\/(alpine|forest|coast)\.jpg$|^\/mark\.svg$/.test(req.path);
+  if (!oldProject && !asset && process.env.SLICRR_SITE_URL && process.env.RENDER_EXTERNAL_URL &&
       site !== new URL(process.env.RENDER_EXTERNAL_URL).origin && req.method === "GET") {
     return res.redirect(302, site + req.originalUrl);
   }
