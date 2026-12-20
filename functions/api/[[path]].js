@@ -12,12 +12,26 @@ export async function onRequest({request, env}) {
   for (const name of ["host","forwarded","x-forwarded-host","x-forwarded-for","x-real-ip"])
     headers.delete(name);
   try {
-    const response = await fetch(target, {
+    const send = () => fetch(target, {
       method: request.method, headers, body: request.body,
       redirect: "manual", cache: "no-store",
     });
-    if (response.headers.get("content-type")?.includes("text/html") && response.ok)
+    let response = await send();
+    const safeRead = request.method === "GET" &&
+      /^\/api\/(?:health|me|jobs(?:\/[a-f0-9-]{36})?)$/.test(url.pathname);
+    if (safeRead && [502,504].includes(response.status) && !response.headers.has("retry-after")) {
+      console.warn("Render read interrupted", response.status, response.headers.get("rndr-id"));
+      await response.body?.cancel();
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      if (request.signal.aborted) return unavailable();
+      response = await send();
+    }
+    if (response.headers.get("content-type")?.includes("text/html") &&
+        (response.ok || response.status >= 500)) {
+      console.warn("Unexpected Render HTML", response.status, response.headers.get("rndr-id"));
+      await response.body?.cancel();
       return unavailable();
+    }
     return response;
   } catch {
     return unavailable();

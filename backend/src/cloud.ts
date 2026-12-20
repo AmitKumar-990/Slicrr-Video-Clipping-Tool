@@ -49,6 +49,7 @@ export async function put(
     id: result.public_id,
     kind,
     format: result.format,
+    bytes: result.bytes,
     version: result.version
   };
 }
@@ -117,7 +118,10 @@ export async function serve(
   res: Response,
   name?: string
 ) {
-  const result = await open(asset, req.headers.range);
+  const controller = new AbortController();
+  res.once("close", () => controller.abort());
+  res.locals.stage = "cloudinary";
+  const result = await open(asset, req.headers.range, controller.signal);
 
   res.status(result.status);
 
@@ -136,6 +140,6 @@ export async function serve(
   await pipeline(result.stream, res);
 }
 
-export async function clip(asset: Asset) {
-  return (await open(asset)).stream;
+export async function clip(asset: Asset, signal?: AbortSignal) {
+  return (await open(asset, undefined, signal)).stream;
 }

@@ -20,6 +20,7 @@ export type Asset = {
   kind: "image" | "video";
   format: string;
   version: number;
+  bytes?: number;
 };
 
 export type Job = {

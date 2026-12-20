@@ -34,3 +34,18 @@ it("enables the deployed Pages origin by default while rejecting previews",async
   }
   expect(fetch).toHaveBeenCalledTimes(1);
 });
+it("retries a gateway error once for job reads and never repeats a split",async()=>{
+  const fetch=vi.fn().mockResolvedValueOnce(new Response(null,{status:502}))
+    .mockResolvedValueOnce(Response.json([]))
+    .mockResolvedValueOnce(new Response("bad gateway",{status:502,headers:{"content-type":"text/html"}}));
+  vi.stubGlobal("fetch",fetch);
+  vi.useFakeTimers();
+  try {
+    const read=onRequest({request:new Request(env.SLICRR_SITE_URL+"/api/jobs"),env});
+    await vi.advanceTimersByTimeAsync(1500);
+    expect((await read).status).toBe(200);
+    const request=new Request(env.SLICRR_SITE_URL+"/api/jobs/demo/start",{method:"POST"});
+    expect((await onRequest({request,env})).status).toBe(503);
+    expect(fetch).toHaveBeenCalledTimes(3);
+  } finally { vi.useRealTimers(); }
+});

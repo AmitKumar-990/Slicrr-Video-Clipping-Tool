@@ -40,12 +40,17 @@ let published = false;
 let committing = false;
 let percent = 0;
 
+    let renewing = false;
     const heartbeat = setInterval(async () => {
+      if (renewing || signal.signal.aborted) return;
+      renewing = true;
       try {
         if (!(await update({ ...j, progress: percent }, ["processing"], token)))
           signal.abort();
       } catch {
         signal.abort();
+      } finally {
+        renewing = false;
       }
     }, 3000);
     try {
@@ -103,6 +108,10 @@ if (j.cloud) {
 
   for (const r of results) {
     if (r.status === "rejected") throw r.reason
+  }
+  // The cloud copies are now available. Bound scratch space to one clip pair.
+  for (const file of [clip, path.join(out, i + ".jpg")]) {
+    await rm(file, {force:true}).catch(() => log.warn("Temporary clip cleanup failed"));
   }
   }
 }

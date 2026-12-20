@@ -14,7 +14,8 @@ import {
 } from "node:crypto";
 import { mkdir, copyFile, rm, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import archiver from "archiver";
+import { createReadStream } from "node:fs";
+import { downloadZip } from "./download";
 import { z } from "zod";
 import { data, init, local, log } from "./config";
 import * as store from "./store";
@@ -67,6 +68,18 @@ import {
   toNodeHandler
 } from "better-auth/node"
 
+app.use("/api", (req, res, next) => {
+  const start = Date.now();
+  res.once("finish", () => {
+    const ms = Date.now() - start;
+    if (ms >= 10000 || res.statusCode >= 500) {
+      log.warn({ms, status:res.statusCode, method:req.method, route:req.route?.path,
+        stage:res.locals.stage, rssMB:Math.round(process.memoryUsage.rss()/1048576)},
+        "Slow or failed API request");
+    }
+  });
+  next();
+});
 app.get("/api/health", (_req, res) => res.set("Cache-Control", "no-store").json({ ok: true }));
 
 if (auth) {
@@ -266,7 +279,9 @@ api.post("/samples/:key", newDir, async (req, res) => {
 });
 api.use("/jobs/:id", async (req, res, next) => {
   if (!z.uuid().safeParse(req.params.id).success) return res.sendStatus(404);
+  res.locals.stage = "database";
   const j = await store.get(req.params.id);
+  delete res.locals.stage;
   if (!j || j.owner !== res.locals.owner) return res.sendStatus(404);
   res.locals.job = j;
   next();
@@ -349,41 +364,12 @@ api.get("/jobs/:id/zip", async (req, res) => {
     : Array.from({ length: j.clips }, (_, i) => i);
   if (ids.some((i) => !Number.isInteger(i) || i < 0 || i >= j.clips))
     return res.sendStatus(400);
-  res.attachment("slicrr-clips.zip");
-  const zip = archiver("zip", { store: true });
-  zip.on("error", () => res.destroy());
-  res.on("close", () => zip.abort());
-  zip.pipe(res);
-  
-if (j.cloud) {
-  try {
-    for (const i of new Set(ids)) {
-      if (res.destroyed) break;
-
-      const stream = await media.clip(
-        j.cloud.files[i + ".mp4"]
-      );
-
-      res.once("close", () => stream.destroy());
-
-      stream.on("error", () => res.destroy());
-
-      zip.append(stream, {
-        name: "clip-" + (i + 1) + ".mp4"
-      });
-
-      await import("node:stream/promises")
-        .then(m => m.finished(stream));
-    }
-  } catch {
-    res.destroy();
-    return;
-  }
-} else for (const i of new Set(ids))
-    zip.file(path.join(jobDir(j.id), j.result, i + ".mp4"), {
-      name: "clip-" + (i + 1) + ".mp4",
-    });
-  void zip.finalize();
+  res.locals.stage = j.cloud ? "cloudinary" : "download";
+  await downloadZip(res, ids, async (i, signal) =>
+    j.cloud
+      ? media.clip(j.cloud.files[i + ".mp4"], signal)
+      : createReadStream(path.join(jobDir(j.id), j.result, i + ".mp4"), {signal}),
+  );
 });
 api.use((_req, res) => res.sendStatus(404));
 const errors: ErrorRequestHandler = (err, _req, res, _next) => {

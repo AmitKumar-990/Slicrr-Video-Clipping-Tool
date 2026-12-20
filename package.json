@@ -18,7 +18,8 @@
     "test": "vitest run",
     "lint": "eslint .",
     "package:source": "node scripts/package-source.mjs",
-    "check:cloudinary": "tsx backend/src/check-cloudinary.ts"
+    "check:cloudinary": "tsx backend/src/check-cloudinary.ts",
+    "storage:report": "tsx backend/src/storage-report.ts"
   },
   "devDependencies": {
     "@types/archiver": "^6",
