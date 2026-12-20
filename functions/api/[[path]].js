@@ -2,7 +2,8 @@
 // Never follow redirects with the user's cookies or buffer media here.
 export async function onRequest({request, env}) {
   const url = new URL(request.url);
-  if (!env.SLICRR_SITE_URL || url.origin !== new URL(env.SLICRR_SITE_URL).origin)
+  const production = env.SLICRR_SITE_URL || "https://slicrr.pages.dev";
+  if (url.origin !== new URL(production).origin)
     return new Response("API disabled on preview deployments", {status:403});
   const target = new URL("https://slicrr.onrender.com");
   target.pathname = url.pathname;

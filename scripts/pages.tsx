@@ -5,7 +5,7 @@ import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
 
 const dir = "frontend/dist/";
 const {SLICRR_SITE_URL, RENDER_EXTERNAL_URL,CF_PAGES} = process.env;
-const origin = new URL(SLICRR_SITE_URL || RENDER_EXTERNAL_URL || "https://slicrr.onrender.com").origin;
+const origin = new URL(SLICRR_SITE_URL || (CF_PAGES && "https://slicrr.pages.dev") || RENDER_EXTERNAL_URL || "https://slicrr.onrender.com").origin;
 if (!/^https:\/\/[a-z0-9.-]+$/.test(origin)) throw Error("Use a public HTTPS origin");
 const shell = await readFile(dir+"index.html","utf8");
 Object.assign(globalThis, {SLICRR_BYTES: CF_PAGES ? 99000000 :
@@ -25,7 +25,7 @@ const files:Record<string,string> = {
 };
 if (CF_PAGES) {
   files["_routes.json"]=JSON.stringify({version:1,include:["/api/*"],exclude:[]});
-  files["_redirects"]=["account","upload","samples","projects","help","editor/*"].map(route=>"/"+route+" /app.html 200").join("\n")+"\n";
+  files["_redirects"]=["account","upload","samples","projects","help","editor/*"].map(route=>"/"+route+" /app 200").join("\n")+"\n";
   files["_headers"]="/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: SAMEORIGIN\n";
 }
 await Promise.all(Object.entries(files).map(([file,data])=>writeFile(dir+file,data)));

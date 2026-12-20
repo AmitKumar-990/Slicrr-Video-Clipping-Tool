@@ -25,3 +25,12 @@ it("rejects preview hosts and handles a Render interstitial without replaying a 
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(fetch.mock.calls[0][1].body).toBe(request.body);
 });
+it("enables the deployed Pages origin by default while rejecting previews",async()=>{
+  const fetch=vi.fn().mockResolvedValue(Response.json({ok:true}));
+  vi.stubGlobal("fetch",fetch);
+  for(const host of ["preview.slicrr.pages.dev","other.pages.dev","slicrr.pages.dev"]){
+    const request=new Request("https://"+host+"/api/health");
+    expect((await onRequest({request,env:{}})).status).toBe(host==="slicrr.pages.dev"?200:403);
+  }
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
