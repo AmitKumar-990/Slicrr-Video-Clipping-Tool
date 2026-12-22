@@ -1,0 +1,27 @@
+name: Slicrr Render health
+on:
+  schedule:
+    - cron: '3,13,23,33,43,53 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/render-health.yml']
+permissions: {}
+jobs:
+  probe:
+    if: github.repository == 'AmitKumar-990/Slicrr-Video-Clipping-Tool'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify the public Render health endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          body=$(mktemp)
+          trap 'rm -f "$body"' EXIT
+          status=$(curl -sS --connect-timeout 10 --max-time 90 -o "$body" -w '%{http_code}' https://slicrr.onrender.com/api/health)
+          echo "Render HTTP $status after ${SECONDS}s"
+          test "$status" = 200 && jq -e '.ok == true' "$body" >/dev/null || {
+            echo "::error::Render did not return a healthy JSON response"
+            exit 1
+          }
