@@ -1,6 +1,9 @@
+import {Policy,policies} from "./Policies";
+import {Analytics} from "./Analytics";
+import {ProjectActions} from "./ProjectActions";
 import {GuideLinks,GuidePage,Questions} from "./GuidesView";
 import {guides, pageInfo} from "./guides";
-import {waitForServer} from "./ready";
+import {warmServer,waitForServer} from "./ready";
 import WaitNote from "./WaitNote"
 import { useEffect, useRef, useState } from "react";
 import {
@@ -11,7 +14,7 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery,useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import {
   PanelsTopLeft,
@@ -98,6 +101,7 @@ export function UploadBox({preset}:{preset?:number} = {}) {
     [waking, setWaking] = useState(false),
     [progress, setProgress] = useState<number | null>(null);
   const navigate = useNavigate();
+  const cache=useQueryClient();
   useEffect(() => () => abort.current?.abort(), []);
   async function submit(file?: File) {
     if (!file || abort.current) return;
@@ -121,6 +125,8 @@ export function UploadBox({preset}:{preset?:number} = {}) {
         onUploadProgress: (e) =>
           setProgress(Math.round((e.progress || 0) * 100)),
       });
+      cache.setQueryData(["job",data.id],data);
+      void cache.invalidateQueries({queryKey:["projects"]});
       navigate("/editor/" + data.id, {state:{preset}});
     } catch (e) {
       if (!controller.signal.aborted && !axios.isCancel(e))
@@ -143,7 +149,7 @@ export function UploadBox({preset}:{preset?:number} = {}) {
         <UploadCloud />
         New split
       </h2>
-      <p>Upload a video to start creating clips.</p>
+      <p>New projects expire after 24 hours for guests or 7 days for signed-in users. <a className="policy-link" href="/privacy">Privacy</a></p>
       <div
         className={"drop " + (drag ? "drag" : "")}
         onDragOver={(e) => {
@@ -175,7 +181,7 @@ export function UploadBox({preset}:{preset?:number} = {}) {
           MP4, MOV, MKV <i>·</i> Up to {uploadLimit}
         </span>}
         {progress === null ? (
-          <button className="primary" onClick={() => input.current?.click()}>
+          <button className="primary" onClick={() => {warmServer();input.current?.click()}}>
             <FolderOpen size={15} />
             Browse files
           </button>
@@ -278,12 +284,15 @@ function Samples({ full = false }: { full?: boolean }) {
   const [busy, setBusy] = useState(""),
     [error, setError] = useState("");
   const navigate = useNavigate();
+  const cache=useQueryClient();
   async function open(key: string) {
     setBusy(key);
     setError("");
     try {
       await waitForServer();
       const { data } = await axios.post<Job>("/api/samples/" + key);
+      cache.setQueryData(["job",data.id],data);
+      void cache.invalidateQueries({queryKey:["projects"]});
       navigate("/editor/" + data.id);
     } catch {
       setError("Could not open the sample. Please try again.");
@@ -358,7 +367,7 @@ function Projects() {
       ) : data?.length ? (
         <div className="card projectlist">
           {data.map((j) => (
-            <Link to={"/editor/" + j.id} key={j.id}>
+            <div className="project-row" key={j.id}><Link to={"/editor/" + j.id}>
               <Film />
               <div>
                 <b>{j.video.name}</b>
@@ -367,7 +376,7 @@ function Projects() {
                 </p>
               </div>
               <ChevronRight />
-            </Link>
+            </Link><ProjectActions job={j}/></div>
           ))}
         </div>
       ) : (
@@ -408,7 +417,7 @@ function Help() {
           ],
           [
             "Where are my projects saved?",
-            "This development studio stores videos on the server. Your guest cookie gives this browser access to your projects.",
+            "New projects expire 24 hours after upload for guests and 7 days after upload for accounts. Moving a guest project to your account extends its deadline to 7 days from upload. Use My projects to delete a project sooner.",
           ],
         ].map(([q, a]) => (
           <details key={q}>
@@ -460,7 +469,7 @@ export default function App() {
     [menu, setMenu] = useState(false);
   const { pathname } = useLocation();
   const name =
-    guides.find(g=>pathname==="/"+g.slug)?.label ||
+    policies.find(p=>pathname==="/"+p.slug)?.title || guides.find(g=>pathname==="/"+g.slug)?.label ||
     nav.find((n) => n.path === pathname)?.name ||
     (pathname.startsWith("/editor")
       ? "Clip editor"
@@ -561,6 +570,7 @@ export default function App() {
                 </>
               }
             />
+            {policies.map(page=><Route key={page.slug} path={"/"+page.slug} element={<Policy page={page}/>}/>)}
             {guides.map(guide=><Route key={guide.slug} path={"/"+guide.slug}
               element={<GuidePage key={guide.slug} guide={guide} upload={preset=><UploadBox preset={preset}/>}/>}/>)}
             <Route path="/upload" element={<UploadBox />} />
@@ -580,6 +590,7 @@ export default function App() {
           </Routes>
         </main>
         <footer>
+          <span><a href="/privacy">Privacy</a><a href="/terms">Terms</a><Analytics path={pathname}/></span>
           <span>
             <MonitorPlay size={14} /> Slicrr Studio
           </span>

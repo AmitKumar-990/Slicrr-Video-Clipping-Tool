@@ -1153,3 +1153,29 @@ aside {
 .plan-parts {display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
 .plan-parts span {font:12px monospace;padding:6px;background:var(--soft);border-radius:5px}
 .planner>p:last-child { margin-top:16px;line-height:1.5 }
+
+.policy-link, .policy a, .site-links a:hover { color:var(--accent); text-decoration:underline }
+.project-row { display:flex; align-items:center; gap:16px }
+.project-row+.project-row { border-top:1px solid var(--border) }
+.project-row>a { flex:1; min-width:0 }
+.project-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; font-size:12px; color:var(--muted); margin:8px 0 }
+.project-actions dialog { color:var(--ink); background:var(--surface); border:1px solid var(--border); border-radius:14px; width:min(420px,92vw); padding:24px; overflow-wrap:anywhere; font-size:14px }
+.project-actions dialog::backdrop { background:#07101abc }
+.project-actions dialog>div { display:flex; gap:10px; flex-wrap:wrap; margin-top:18px }
+.project-actions dialog p { line-height:1.55; margin:12px 0; font-size:14px }
+.remove-project { display:inline-flex; align-items:center; gap:5px; color:var(--accent); padding:9px; border-radius:6px }
+.remove-project:hover { background:var(--active) }
+@media(max-width:940px){
+.project-row {display:block}
+.project-row>a {padding-bottom:0}
+.project-actions {justify-content:space-between}
+}
+footer,footer span {flex-wrap:wrap;gap:1rem}
+footer .consent {font-size:14px;line-height:1.5}
+footer a:hover,footer button:hover,.policy a {text-decoration:underline}
+.policy {max-width:48rem;margin:auto;padding:clamp(1.2rem,4vw,3rem)}
+.policy h2 {margin:1.6rem 0 .4rem;font-size:1.12rem}
+.policy p {line-height:1.7}
+.consent {position:fixed;bottom:1rem;right:1rem;width:min(24rem,calc(100vw - 2rem));padding:1rem;z-index:100;box-shadow:0 5px 30px #0003}
+.consent p {margin-bottom:1rem}
+.consent button {margin-right:.5rem}

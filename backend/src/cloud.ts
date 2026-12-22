@@ -55,17 +55,21 @@ export async function put(
 }
 
 export async function remove(assets: Asset[]) {
+  let complete=true;
   for (const asset of assets) {
     try {
-      await sdk.uploader.destroy(asset.id, {
+      const reply=await sdk.uploader.destroy(asset.id, {
         type: "authenticated",
         resource_type: asset.kind,
         invalidate: true
       });
+      if(!["ok","not found"].includes(reply.result)) complete=false;
     } catch {
+      complete=false;
       console.warn("Check Cloudinary cleanup", asset.id);
     }
   }
+  return complete;
 }
 
 async function open(

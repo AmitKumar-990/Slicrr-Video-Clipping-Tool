@@ -6,7 +6,7 @@ const sitemap = await read("sitemap.xml");
 const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
   (match) => new URL(match[1]),
 );
-assert.equal(urls.length, 5);
+assert.equal(urls.length, 10);
 const home = await read("index.html");
 const titles = new Set();
 for (const url of urls) {

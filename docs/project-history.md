@@ -21,5 +21,5 @@ Slicrr splits an uploaded video into equal-length clips and keeps the shorter fi
 
 - After a 502, correlate the timestamp and Render request ID from Cloudflare logs with Render Events and memory metrics. A no-deploy response means there was no available deployment at that moment. It does not identify why. The Node memory value logged on slow requests excludes FFmpeg child processes.
 - Run `npm.cmd run storage:report` from PowerShell with the intended DATABASE_URL configured. It only reads aggregate data. It groups jobs by creation age and state and counts missing asset sizes. It cannot measure orphaned assets, provider backups or bandwidth. Check Cloudinary for billable totals.
-- Temporary cleanup leaves current original videos and published clips in cloud storage. There is no age-based deletion of saved projects. Decide retention and notify users before enabling destructive cleanup.
+- New guest projects expire after 24 hours and account projects after seven days from upload. Earlier records keep their original lifetime. Project owners can delete idle projects.
 - Free service quotas and cold starts still apply. Test guest and signed-in uploads, clip downloads and ZIP export after changing storage or hosting settings.

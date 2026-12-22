@@ -1,3 +1,4 @@
+import {policies} from "../frontend/src/Policies";
 import { guides, pageInfo } from "../frontend/src/guides";
 import { readFile, writeFile } from "node:fs/promises";
 import { renderToString } from "react-dom/server";
@@ -16,6 +17,7 @@ if (!/^https:\/\/[a-z0-9.-]+$/.test(origin))
   throw Error("Use a public HTTPS origin");
 const shell = await readFile(dir + "index.html", "utf8");
 Object.assign(globalThis, {
+  SLICRR_CONTACT: process.env.VITE_SUPPORT_EMAIL || "",
   SLICRR_BYTES: CF_PAGES
     ? 99000000
     : process.env.MEDIA_STORAGE === "cloudinary"
@@ -23,7 +25,7 @@ Object.assign(globalThis, {
       : 2 * 1024 ** 3,
 });
 const { default: App } = await import("../frontend/src/App");
-const pages = ["/", ...guides.map((g) => "/" + g.slug)];
+const pages = ["/", ...[...guides,...policies].map((g) => "/" + g.slug)];
 function renderPage(path: string) {
   const info = pageInfo(path, origin)!;
   const html = renderToString(

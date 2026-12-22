@@ -1,7 +1,7 @@
 export const limits = {
   bytes: 2 * 1024 ** 3,
   seconds: 3600,
-  minClip: 50,
+  minClip: 30,
   maxClip: 300,
 };
 export type Video = {
@@ -33,9 +33,10 @@ export type Job = {
   owner: string;
   video: Video;
   created: number;
+  expiresAt?: number;
   seconds: number;
   state:
-    "ready" | "queued" | "processing" | "complete" | "failed" | "cancelled";
+    "ready" | "queued" | "processing" | "complete" | "failed" | "cancelled" | "deleting";
   progress: number;
   clips: number;
   error?: string;

@@ -23,7 +23,12 @@ import * as store from "./store";
 import { limits, samples, type Job } from "../../packages/shared";
 import { probe } from "./media";
 import * as media from "./cloud";
+import {cleanup,day,retire,visible} from "./retention";
 await init();
+if (local || process.env.RENDER || process.env.SLICRR_CLEANUP==="1") {
+  void cleanup();
+  setInterval(()=>void cleanup(), 30*60*1000).unref();
+}
 const app = express(),
   api = express.Router();
 
@@ -129,8 +134,8 @@ api.get("/me", async (req, res) => {
 
   const count = user
     ? await store.pool.query(
-        "SELECT count(*)::int AS n FROM jobs WHERE owner=$1",
-        [res.locals.guest]
+        "SELECT count(*)::int AS n FROM jobs WHERE owner=$1 AND body->>'state'<>'deleting' AND ((body->>'expiresAt')::bigint IS NULL OR (body->>'expiresAt')::bigint>$2)",
+        [res.locals.guest,Date.now()]
       )
     : null
 
@@ -156,8 +161,11 @@ api.post("/me/import", async (req, res) => {
   }
 
   const result = await store.pool.query(
-    "UPDATE jobs SET owner=$2::uuid,body=jsonb_set(body,'{owner}',to_jsonb($2::uuid)) WHERE owner=$1",
-    [res.locals.guest, res.locals.user.id]
+    `UPDATE jobs SET owner=$2::uuid,body=jsonb_set(body,'{owner}',to_jsonb($2::uuid)) ||
+       CASE WHEN body ? 'expiresAt' THEN jsonb_build_object('expiresAt',(body->>'created')::bigint+$3::bigint) ELSE '{}'::jsonb END
+     WHERE owner=$1 AND body->>'state'<>'deleting'
+       AND ((body->>'expiresAt')::bigint IS NULL OR (body->>'expiresAt')::bigint>$4)`,
+    [res.locals.guest, res.locals.user.id, 7*day,Date.now()]
   )
 
   res.json({ moved: result.rowCount })
@@ -166,7 +174,7 @@ api.post("/me/import", async (req, res) => {
 
 api.get("/jobs", async (_req, res) =>
   res.json(
-    (await store.list(res.locals.owner)).sort((a, b) => b.created - a.created),
+    (await store.list(res.locals.owner)).filter(visible).sort((a, b) => b.created - a.created),
   ),
 );
 const jobDir = (id: string) => path.join(data, id);
@@ -196,10 +204,12 @@ async function register(res: Response, name: string) {
   const id = res.locals.id;
   res.locals.stage = "ffprobe";
   const video = await probe(path.join(jobDir(id), "source"), name);
+  const created=Date.now();
   const j: Job = {
     id,
     owner: res.locals.owner,
-    created: Date.now(),
+    created,
+    expiresAt: created + (res.locals.user ? 7 : 1)*day,
     video,
     seconds: 60,
     state: "ready",
@@ -283,10 +293,19 @@ api.use("/jobs/:id", async (req, res, next) => {
   res.locals.stage = "database";
   const j = await store.get(req.params.id);
   delete res.locals.stage;
-  if (!j || j.owner !== res.locals.owner) return res.sendStatus(404);
+  if (!j || !visible(j) || j.owner !== res.locals.owner) return res.sendStatus(404);
   if (j.state === "queued") queueWake.notify();
   res.locals.job = j;
   next();
+});
+api.delete("/jobs/:id", async (req,res)=>{
+  const legacy=process.env.RENDER_EXTERNAL_URL;
+  if ((req.headers.origin!==site && !(legacy && req.headers.origin===legacy)) || req.body?.confirm!==true)
+    return res.sendStatus(403);
+  if(!await retire(res.locals.job,res.locals.owner))
+    return res.status(409).json({error:"Wait for the split to finish or cancel it before deleting."});
+  void cleanup();
+  return res.sendStatus(202);
 });
 api.get("/jobs/:id", (_req, res) => res.json(res.locals.job));
 

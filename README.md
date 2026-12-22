@@ -15,7 +15,7 @@ as a ZIP archive.
 - MP4, MOV and MKV support
 - Maximum upload size of 2 GiB
 - Maximum video duration of 60 minutes
-- Custom clip duration between 50 and 300 seconds
+- Custom clip duration between 30 and 300 seconds
 - Video metadata extraction
 - Interactive video timeline
 - Automatic clip calculation
@@ -291,7 +291,7 @@ Slicrr uses FFmpeg and FFprobe for video processing.
 |----------|---------------|
 | Maximum file size | 2 GiB |
 | Maximum duration | 60 minutes |
-| Minimum clip duration | 50 seconds |
+| Minimum clip duration | 30 seconds |
 | Maximum clip duration | 300 seconds |
 | Default clip duration | 60 seconds |
 | Input formats | MP4, MOV, MKV |
@@ -337,14 +337,21 @@ npm run build
 Browser smoke tests are available in the docs directory
 and require Python Playwright and Chromium.
 
+## Project lifetime and public pages
+
+New guest projects expire after 24 hours. Account projects and imported guest projects expire seven days from upload. Existing records without an expiration time stay available. Owners can delete an idle project from the editor or My projects. A deletion hides it immediately. Cleanup removes the project directory, tracked Cloudinary media and then the database row. Pending rows retry after storage failures.
+
+Render and local preview run cleanup at startup and every 30 minutes. For a separate PostgreSQL deployment, set `SLICRR_CLEANUP=1` on the API service. Use separate development credentials and storage. Manual deletion also triggers cleanup.
+
+Set these optional public build variables on Cloudflare Pages, then redeploy.
+
+- `VITE_SUPPORT_EMAIL` adds a contact address to /privacy and /terms. Review both pages before launch.
+- `VITE_GA_MEASUREMENT_ID` takes a GA4 web stream ID beginning with G-. When blank, tracking stays off. With an ID, visitors can opt in on public pages and withdraw via Analytics settings. Disable automatic history-based page views in the stream to avoid duplicate counts.
+
 ## Current Limitations
 
-- No registered user accounts
-- No login or registration system
 - No password recovery
 - Limited mobile responsiveness
-- No automatic file expiration
-- No cloud object storage integration
 - No resumable multipart uploads
 - No implemented AI features
 - Local preview supports one background worker
@@ -361,7 +368,6 @@ and require Python Playwright and Chromium.
 - Redesigned video editor
 - Improved interactive timeline
 - Custom clip boundaries
-- Project deletion and management
 - Download history
 
 ### Authentication
@@ -388,7 +394,6 @@ and require Python Playwright and Chromium.
 - Verified Neon PostgreSQL integration
 - Cloudflare R2 storage
 - Resumable uploads
-- Automatic file cleanup
 - Multiple background workers
 - Production monitoring
 - Automated deployment

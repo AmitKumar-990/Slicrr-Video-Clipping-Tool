@@ -8,11 +8,11 @@ import {
   Timer,
 } from "lucide-react";
 import { faq, guides } from "./guides";
-import { segments } from "../../packages/shared";
+import { segments,limits } from "../../packages/shared";
 
 const time = (s: number) =>
   Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
-const icons = [Scissors, Film, MessagesSquare, MonitorPlay];
+const icons = [Scissors, Film, MessagesSquare, MonitorPlay, Timer, Film, MonitorPlay];
 
 export function GuideLinks({ exclude = "" }) {
   return (
@@ -82,7 +82,7 @@ export function GuidePage({
             <input
               aria-label="Example clip length in seconds"
               type="range"
-              min="50"
+              min={limits.minClip}
               max="300"
               value={seconds}
               onChange={(e) => set(Number(e.target.value))}

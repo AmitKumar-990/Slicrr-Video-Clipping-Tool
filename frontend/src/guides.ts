@@ -1,3 +1,4 @@
+import { policies } from "./Policies";
 export const guides = [
   {
     slug: "online-video-splitter",
@@ -68,7 +69,7 @@ export const guides = [
     tips: [
       [
         "Check your Status composer",
-        "Check which durations your version of WhatsApp accepts. Slicrr supports 50 to 300 seconds per full clip. If your app requires shorter parts, use its trimming tool.",
+        "Check which durations your version of WhatsApp accepts. Slicrr supports 30 to 300 seconds per full clip. If your app requires shorter parts, use its trimming tool.",
       ],
       [
         "Balance the last clip",
@@ -107,11 +108,92 @@ export const guides = [
       ],
     ],
   },
+  {
+    slug: "30-second-video-splitter",
+    title: "30-second video splitter",
+    label: "30-second clips",
+    description:
+      "Plan 30-second video clips, check the remainder and compare cut points before exporting MP4 files.",
+    intro:
+      "Try a two-minute recording with a five-second ending. See how a small change in the interval affects the last clip.",
+    example: "Dance rehearsal",
+    length: 125,
+    seconds: 30,
+    heading: "Keep the last beat",
+    tips: [
+      [
+        "Count the cuts",
+        "At 30 seconds, the first four clips cover exactly two minutes. Slicrr saves the five-second ending as a fifth file.",
+      ],
+      [
+        "Balance the timing",
+        "If you can go over 30 seconds, try 32. The cuts move to 0:32, 1:04 and 1:36, leaving 29 seconds for the fourth part.",
+      ],
+      [
+        "Check the rhythm",
+        "Preview the first transition with audio. If a beat lands on the cut, try shifting the interval by a second and check the later cuts too.",
+      ],
+    ],
+  },
+  {
+    slug: "mov-video-splitter",
+    title: "MOV video splitter",
+    label: "Split a MOV",
+    description:
+      "Turn a MOV recording into MP4 clips. Check file size, preview compatibility and portrait orientation before sharing.",
+    intro:
+      "Split a phone recording into three parts and check how each MP4 plays on another device.",
+    example: "Phone recording",
+    length: 185,
+    seconds: 62,
+    heading: "From a camera roll to playable clips",
+    tips: [
+      [
+        "Check the file size",
+        "High-resolution phone footage can exceed the 99 MB public upload limit even for a short recording. Export a smaller copy first if needed.",
+      ],
+      [
+        "Plan three parts",
+        "A 3 minute 5 second MOV split at 62 seconds produces two 62-second clips and a 61-second ending. At 60 seconds you would get an extra five-second file.",
+      ],
+      [
+        "Verify playback",
+        "Some MOV files contain HEVC video that your browser may struggle to preview. Check the exported MP4 for orientation, colour and sound before sharing.",
+      ],
+    ],
+  },
+  {
+    slug: "youtube-shorts-video-splitter",
+    title: "Video splitter for YouTube Shorts",
+    label: "YouTube Shorts",
+    description:
+      "Plan a sequence of YouTube Shorts from one tutorial, preview the openings and download separate MP4 clips.",
+    intro:
+      "Turn a three-minute recipe into a short series with one step per video.",
+    example: "Recipe walkthrough",
+    length: 180,
+    seconds: 60,
+    heading: "Make each step work on its own",
+    tips: [
+      [
+        "Mark the steps",
+        "Preview the recording at 1:00 and 2:00. If preparation, cooking and plating start there, a 60-second interval gives each stage its own clip.",
+      ],
+      [
+        "Check the frame",
+        "Start with vertical footage for a portrait result. Slicrr preserves the aspect ratio. Leave room around text for the playback controls.",
+      ],
+      [
+        "Review before publishing",
+        "Watch each part from the beginning. Add context or captions in your publishing tool if a step starts mid-sentence. Download the MP4s and upload them yourself.",
+      ],
+    ],
+  },
 ];
 export const faq = [
   [
     "How long can each clip be?",
-    "Choose any whole number from 50 to 300 seconds. A video shorter than the selected duration produces one clip.",
+    "Choose any whole number from 30 to 300 seconds. A video shorter than the selected duration produces one clip.",
   ],
   [
     "What happens to the leftover seconds?",
@@ -137,11 +219,11 @@ export const faq = [
 export const home = {
   title: "Free Online Video Splitter for MP4, MOV & MKV",
   description:
-    "Split a video into clips of 50 to 300 seconds. Preview the cut points, keep the final seconds and download individual MP4 files or a ZIP.",
+    "Split a video into clips of 30 to 300 seconds. Preview the cut points, keep the final seconds and download individual MP4 files or a ZIP.",
 };
 
 export function pageInfo(path: string, origin: string) {
-  const guide = guides.find((g) => path === "/" + g.slug);
+  const guide = [...guides, ...policies].find((g) => path === "/" + g.slug);
   if (!guide && path !== "/") return;
   const page = guide ?? home;
   const url = origin + path;

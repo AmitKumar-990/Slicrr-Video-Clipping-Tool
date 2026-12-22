@@ -56,7 +56,7 @@ export async function update(j: Job, from: Job["state"][], token?: string) {
     }
   }
   const r = await pool.query(
-    "UPDATE jobs SET body=jsonb_set($1::jsonb,'{owner}',to_jsonb(owner)),lease=now()+interval '2 minutes' WHERE id=$2 AND body->>'state'=ANY($3) AND ($4::uuid IS NULL OR token=$4)",
+    "UPDATE jobs SET body=jsonb_set($1::jsonb,'{owner}',to_jsonb(owner)) || CASE WHEN body ? 'expiresAt' THEN jsonb_build_object('expiresAt',body->'expiresAt') ELSE '{}'::jsonb END,lease=now()+interval '2 minutes' WHERE id=$2 AND body->>'state'=ANY($3) AND ($4::uuid IS NULL OR token=$4)",
     [j, j.id, from, token || null],
   );
   return !!r.rowCount;

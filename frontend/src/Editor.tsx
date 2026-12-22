@@ -1,3 +1,4 @@
+import {ProjectActions} from "./ProjectActions";
 import WaitNote from "./WaitNote"
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
@@ -10,7 +11,7 @@ import {
   Video,
   ArrowLeft,
 } from "lucide-react";
-import { segments, type Job } from "../../packages/shared";
+import { limits, segments, type Job } from "../../packages/shared";
 const stamp = (s: number) =>
   Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 export default function Editor() {
@@ -20,6 +21,7 @@ export default function Editor() {
   const qc = useQueryClient();
   const { data: j, isError } = useQuery({
     queryKey: ["job", id],
+    staleTime: 1500,
     queryFn: async () => (await axios.get<Job>(url)).data,
     retry: (count, e) => count < 2 && axios.isAxiosError(e) && (e.response?.status ?? 500) >= 500,
     retryDelay: 3000,
@@ -35,7 +37,7 @@ export default function Editor() {
     [sending, setSending] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   useEffect(() => {
-    if (j) setSeconds(String(j.state==="ready" && Number.isInteger(preset) && preset>=50 && preset<=300 ? preset : j.seconds));
+    if (j) setSeconds(String(j.state==="ready" && Number.isInteger(preset) && preset>=limits.minClip && preset<=300 ? preset : j.seconds));
   }, [j?.seconds, j?.id, preset, j?.state]);
   if (!j)
     return (
@@ -46,7 +48,7 @@ export default function Editor() {
       </p>
     );
   const value = Number(seconds),
-    valid = Number.isInteger(value) && value >= 50 && value <= 300,
+    valid = Number.isInteger(value) && value >= limits.minClip && value <= 300,
     parts = segments(j.video.duration, valid ? value : 60),
     busy = ["queued", "processing"].includes(j.state);
   async function action(op: string) {
@@ -79,6 +81,7 @@ export default function Editor() {
         {j.video.width} × {j.video.height} · {stamp(j.video.duration)} ·{" "}
         {j.video.codec.toUpperCase()} · {(j.video.size / 1048576).toFixed(1)} MB
       </p>
+      <ProjectActions job={j} editor/>
       <div className="editorgrid">
         <section className="card source">
           <h2>
@@ -142,7 +145,7 @@ export default function Editor() {
               <input
                 type="number"
                 value={seconds}
-                min={50}
+                min={limits.minClip}
                 max={300}
                 disabled={busy}
                 onChange={(e) => setSeconds(e.target.value)}
@@ -153,14 +156,14 @@ export default function Editor() {
           <input
             type="range"
             aria-label="Clip duration in seconds"
-            min={50}
+            min={limits.minClip}
             max={300}
             value={value}
             disabled={busy}
             onChange={(e) => setSeconds(e.target.value)}
           />
           <div className="presets">
-            {[60, 90, 120, 180, 300].map((s) => (
+            {[30, 60, 90, 120, 180, 300].map((s) => (
               <button
                 disabled={busy}
                 className={s === value ? "selected" : ""}
@@ -174,9 +177,9 @@ export default function Editor() {
           <p>
             {valid
               ? parts.length +
-                " clips · Final clip " +
+                (parts.length===1?" clip · Final clip ":" clips · Final clip ") +
                 stamp(parts.at(-1)!.length)
-              : "Choose 50 to 300 seconds."}
+              : "Choose 30 to 300 seconds."}
           </p>
           {Math.max(j.video.width,j.video.height)>1920 || Math.min(j.video.width,j.video.height)>1080 ?
             <p>Re-encoded clips are limited to 1080p. Compatible single clips keep their original resolution.</p> : null}
