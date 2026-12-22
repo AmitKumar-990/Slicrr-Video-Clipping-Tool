@@ -1,43 +1,27 @@
-import { afterEach, expect, it, vi } from "vitest";
-import { openParts } from "../src/parts";
-import { limits, type Asset } from "../../packages/shared";
-vi.mock("cloudinary", () => ({ v2: { url: (id: string) => id } }));
-const asset: Asset = {
-  kind: "video",
-  format: "mp4",
-  id: "a",
-  version: 1,
-  bytes: 6,
-  parts: [
-    { id: "abc", bytes: 3, version: 1 },
-    { id: "def", bytes: 3, version: 1 },
-  ],
-};
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
+import { expect, it } from "vitest";
+import { limits } from "../../packages/shared";
+import { splitForStorage, joinSegments } from "../src/parts";
+import { probe } from "../src/media";
+import { copyFile, rm } from "node:fs/promises";
 it("keeps upload sizes within the part budget", () => {
   expect(limits.seconds).toBe(3600);
   expect(limits.bytes).toBe(500000000);
   expect(Math.ceil(limits.bytes / limits.chunk)).toBe(63);
 });
-it("streams a full download and byte ranges across storage parts", async () => {
-  vi.stubGlobal("fetch", async (id: string) => new Response(id));
-  for (const [range, want] of [
-    [undefined, "abcdef"],
-    ["bytes=1-4", "bcde"],
-    ["bytes=4-", "ef"],
-    ["bytes=-1", "f"],
-  ] as const) {
-    const r = openParts(asset, range);
-    expect(r.status).toBe(range ? 206 : 200);
-    expect(r.headers.get("content-length")).toBe(String(want.length));
-    const chunks = await r.stream.toArray();
-    expect(Buffer.concat(chunks).toString()).toBe(want);
+it("creates playable storage segments and restores duration", async () => {
+  const { dir, paths } = await splitForStorage(
+    "backend/samples/coast.mp4",
+    500000,
+  );
+  try {
+    expect(paths.length).toBeGreaterThan(1);
+    for (const [i, f] of paths.entries()) {
+      expect((await probe(f, "part")).size).toBeLessThanOrEqual(500000);
+      await copyFile(f, dir + "/" + i + ".mp4");
+    }
+    await joinSegments(dir, paths.length, dir + "/result");
+    expect((await probe(dir + "/result", "coast")).duration).toBeCloseTo(68, 0);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
   }
-  expect(openParts(asset, "bytes=8-").status).toBe(416);
-});
-it("fails if a part has missing bytes", async () => {
-  vi.stubGlobal("fetch", async () => new Response("a"));
-  await expect(openParts(asset).stream.toArray()).rejects.toThrow("truncated");
 });

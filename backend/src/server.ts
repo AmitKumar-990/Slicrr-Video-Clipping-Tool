@@ -320,6 +320,7 @@ api.get("/jobs/:id", (_req, res) => res.json(res.locals.job));
 api.get("/jobs/:id/source", (req, res, next) => {
   const j: Job = res.locals.job;
 
+  if(j.cloud?.source.parts && recent.has(path.join(jobDir(j.id),"source")))return next();
   if (j.cloud) {
     return media.serve(j.cloud.source, req, res);
   }

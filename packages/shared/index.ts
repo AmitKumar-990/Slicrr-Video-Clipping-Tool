@@ -22,7 +22,7 @@ export type Asset = {
   format: string;
   version: number;
   bytes?: number;
-  parts?: {id:string;version:number;bytes:number}[];
+  parts?: Asset[];
 };
 
 export type Job = {

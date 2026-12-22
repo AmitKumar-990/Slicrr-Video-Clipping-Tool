@@ -339,7 +339,7 @@ and require Python Playwright and Chromium.
 
 ## Uploads and contributions
 
-The public limit is 500,000,000 bytes and 60 minutes. Above 99 MB the browser sends 8 MB parts to a single API instance. The server stages the file on disk, validates it, then stores large media as authenticated Cloudinary raw parts. Interrupted sessions expire after 20 minutes of inactivity. A server restart requires a fresh upload. Keep enough temporary disk space for the source and in-progress clips. Check storage and delivery quotas before promoting large uploads.
+The public limit is 500,000,000 bytes and 60 minutes. Above 99 MB the browser sends 8 MB parts to a single API instance. The server stages the file on disk, validates it, then stores large media as authenticated Cloudinary video segments. When stream copying is incompatible or a segment is too large, the server converts the stored copy to H.264/AAC. Interrupted sessions expire after 20 minutes of inactivity. A server restart requires a fresh upload. Keep enough temporary disk space for the source and in-progress clips. Check storage and delivery quotas before promoting large uploads.
 
 The Contribute dialog shows a demo until you add a real PNG at `frontend/public/contribute-qr.png` and rebuild. Check the recipient and avoid including private information in the image.
 
