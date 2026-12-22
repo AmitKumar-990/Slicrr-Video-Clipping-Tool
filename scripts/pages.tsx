@@ -17,7 +17,7 @@ if (!/^https:\/\/[a-z0-9.-]+$/.test(origin))
   throw Error("Use a public HTTPS origin");
 const shell = await readFile(dir + "index.html", "utf8");
 Object.assign(globalThis, {
-  SLICRR_CONTACT: process.env.VITE_SUPPORT_EMAIL || "amitguptaaa00@gmila.com",
+  SLICRR_CONTACT: process.env.VITE_SUPPORT_EMAIL || "amitguptaaa00@gmail.com",
 });
 const { default: App } = await import("../frontend/src/App");
 const pages = ["/", ...[...guides,...policies].map((g) => "/" + g.slug)];
