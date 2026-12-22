@@ -1,8 +1,9 @@
+import { queueWake, sharedServer } from "./queue-wake";
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { init, data, log, local } from "./config";
-import { claim, update, list } from "./store";
+import { claim, update, list, pool } from "./store";
 import { run, ffmpeg } from "./media";
 import { segments } from "../../packages/shared";
 import * as media from "./cloud";
@@ -18,7 +19,16 @@ for (;;) {
   try {
     const entry = await claim();
     if (!entry) {
-      await delay(2500);
+      if (sharedServer && !local) {
+        // Recover an interrupted deployment promptly. With no work, let
+        // Neon suspend between occasional checks for out-of-process jobs.
+        const active = await pool.query(
+          "SELECT 1 FROM jobs WHERE body->>'state' IN ('queued','processing') LIMIT 1",
+        );
+        await queueWake.wait(active.rowCount ? 2500 : 30 * 60 * 1000);
+      } else {
+        await delay(2500);
+      }
       continue;
     }
     const { j, token } = entry;

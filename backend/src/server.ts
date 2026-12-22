@@ -1,3 +1,4 @@
+import { markServerReady, queueWake } from "./queue-wake";
 import express, {
   type ErrorRequestHandler,
   type Request,
@@ -283,6 +284,7 @@ api.use("/jobs/:id", async (req, res, next) => {
   const j = await store.get(req.params.id);
   delete res.locals.stage;
   if (!j || j.owner !== res.locals.owner) return res.sendStatus(404);
+  if (j.state === "queued") queueWake.notify();
   res.locals.job = j;
   next();
 });
@@ -326,6 +328,7 @@ api.post("/jobs/:id/start", async (req, res) => {
   };
   if (!(await store.update(j, ["ready", "failed", "complete", "cancelled"])))
     return res.sendStatus(409);
+  queueWake.notify();
   res.json(j);
 });
 api.post("/jobs/:id/cancel", async (_req, res) => {
@@ -432,6 +435,7 @@ app.use((req,res,next) => {
 });
 app.use(express.static(root));
 app.get("/{*rest}", (_req, res) => res.sendFile(path.join(root, "app.html")));
+markServerReady();
 app.listen(Number(process.env.PORT || 3000), "0.0.0.0", () =>
   log.info("Slicrr listening"),
 );
