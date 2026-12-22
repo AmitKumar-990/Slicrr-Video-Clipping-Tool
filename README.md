@@ -1,5 +1,7 @@
 # Slicrr
 
+[Open Slicrr, the free online video splitter](https://slicrr.pages.dev/)
+
 **One video. Endless possibilities.**
 
 Slicrr is a full-stack video splitting web application that allows users

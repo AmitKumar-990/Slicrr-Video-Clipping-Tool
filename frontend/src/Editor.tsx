@@ -1,6 +1,6 @@
 import WaitNote from "./WaitNote"
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import {
@@ -16,6 +16,7 @@ const stamp = (s: number) =>
 export default function Editor() {
   const { id } = useParams(),
     url = "/api/jobs/" + id;
+  const preset=useLocation().state?.preset;
   const qc = useQueryClient();
   const { data: j, isError } = useQuery({
     queryKey: ["job", id],
@@ -34,8 +35,8 @@ export default function Editor() {
     [sending, setSending] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   useEffect(() => {
-    if (j) setSeconds(String(j.seconds));
-  }, [j?.seconds, j?.id]);
+    if (j) setSeconds(String(j.state==="ready" && Number.isInteger(preset) && preset>=50 && preset<=300 ? preset : j.seconds));
+  }, [j?.seconds, j?.id, preset, j?.state]);
   if (!j)
     return (
       <p role="status">

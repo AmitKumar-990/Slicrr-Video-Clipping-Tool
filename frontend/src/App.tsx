@@ -1,3 +1,5 @@
+import {GuideLinks,GuidePage,Questions} from "./GuidesView";
+import {guides, pageInfo} from "./guides";
 import {waitForServer} from "./ready";
 import WaitNote from "./WaitNote"
 import { useEffect, useRef, useState } from "react";
@@ -88,7 +90,7 @@ function Sidebar({ close }: { close: () => void }) {
     </>
   );
 }
-export function UploadBox() {
+export function UploadBox({preset}:{preset?:number} = {}) {
   const input = useRef<HTMLInputElement>(null),
     abort = useRef<AbortController | null>(null);
   const [drag, setDrag] = useState(false),
@@ -119,7 +121,7 @@ export function UploadBox() {
         onUploadProgress: (e) =>
           setProgress(Math.round((e.progress || 0) * 100)),
       });
-      navigate("/editor/" + data.id);
+      navigate("/editor/" + data.id, {state:{preset}});
     } catch (e) {
       if (!controller.signal.aborted && !axios.isCancel(e))
         setError(
@@ -458,6 +460,7 @@ export default function App() {
     [menu, setMenu] = useState(false);
   const { pathname } = useLocation();
   const name =
+    guides.find(g=>pathname==="/"+g.slug)?.label ||
     nav.find((n) => n.path === pathname)?.name ||
     (pathname.startsWith("/editor")
       ? "Clip editor"
@@ -470,6 +473,33 @@ export default function App() {
     catch { /* Embedded browsers may limit persistence to the current page. */ }
   }, [dark]);
   useEffect(() => {
+    // Internal router navigation must clear public metadata on private routes.
+    const info=pageInfo(pathname.replace(/\/$/,"") || "/",location.origin);
+    document.title=info?.title ?? "Slicrr Studio";
+    document.head.querySelectorAll('link[rel="canonical"],meta[name="robots"],meta[property^="og:"],meta[name="description"],script[data-slicrr]').forEach(el=>el.remove());
+    function meta(key:string,value:string) {
+      const el=document.createElement("meta");
+      el.setAttribute(key.startsWith("og:")?"property":"name",key);
+      el.content=value;
+      document.head.append(el);
+    }
+    if(info){
+      const link=document.createElement("link");
+      link.rel="canonical";
+      link.href=info.url;
+      document.head.append(link);
+      meta("description",info.description);
+      meta("og:title",info.title);
+      meta("og:description",info.description);
+      meta("og:url",info.url);
+      meta("og:type","website");
+      meta("og:image",location.origin+"/alpine.jpg");
+      const schema=document.createElement("script");
+      schema.type="application/ld+json";
+      schema.dataset.slicrr="";
+      schema.textContent=JSON.stringify(info.schema);
+      document.head.append(schema);
+    } else meta("robots","noindex");
     window.scrollTo(0, 0);
     setMenu(false);
   }, [pathname]);
@@ -526,9 +556,13 @@ export default function App() {
                     <GuideCard />
                   </div>
                   <Samples />
+                  <GuideLinks/>
+                  <Questions/>
                 </>
               }
             />
+            {guides.map(guide=><Route key={guide.slug} path={"/"+guide.slug}
+              element={<GuidePage key={guide.slug} guide={guide} upload={preset=><UploadBox preset={preset}/>}/>}/>)}
             <Route path="/upload" element={<UploadBox />} />
             <Route path="/samples" element={<Samples full />} />
             <Route path="/projects" element={<Projects />} />

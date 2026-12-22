@@ -14,7 +14,7 @@
     "migrate": "tsx backend/src/migrate.ts",
     "build:server": "esbuild backend/src/server.ts backend/src/worker.ts --bundle --platform=node --target=node24 --format=esm --packages=external --splitting --outdir=backend/dist",
     "typecheck": "tsc --noEmit",
-    "build": "npm run typecheck && vite build frontend && tsx scripts/pages.tsx",
+    "build": "npm run typecheck && vite build frontend && tsx scripts/pages.tsx && node scripts/check-pages.mjs",
     "test": "vitest run",
     "lint": "eslint .",
     "package:source": "node scripts/package-source.mjs",

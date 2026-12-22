@@ -1129,3 +1129,27 @@ aside {
     gap: 4px;
   }
 }
+.guide-links { margin:32px 0 22px }
+.guide-links h2 { font-size:21px }
+.guide-links>div,.guide-notes>div { display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,224px),1fr));gap:16px;margin-top:16px }
+.guide-links a.card { display:flex;gap:12px;align-items:center;padding:18px }
+.guide-links a:hover { background:var(--active);border-color:var(--accent) }
+.guide-links svg:first-child,.guide-notes span,.planner strong,.questions summary::after { color:var(--accent) }
+.guide-links svg:last-child { margin-left:auto;color:var(--muted) }
+.guide-intro,.guide-notes p,.questions p { color:var(--muted);line-height:1.65;max-width:74ch;margin:8px 0 0 }
+.guide-notes h3 { display:flex;gap:10px;font-size:16px }
+.guide-notes>div {gap:26px}
+.questions h2 { margin-bottom:14px }
+.questions details { border-top:1px solid var(--border);padding:15px 0 }
+.questions summary { cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:10px }
+.questions summary::after { content:"+";font-size:18px }
+.questions details[open] summary::after { content:"−" }
+.planner label { display:block;margin:24px 0 16px;font-weight:600 }
+.planner strong {float:right}
+.planner input { display:block;width:100%;margin:12px 0;accent-color:var(--button) }
+.plan-strip { display:flex;height:26px;gap:3px;border-radius:5px;overflow:hidden }
+.plan-strip i {background:#8eb4c8}
+.plan-strip i:nth-child(even) {background:#e79575}
+.plan-parts {display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.plan-parts span {font:12px monospace;padding:6px;background:var(--soft);border-radius:5px}
+.planner>p:last-child { margin-top:16px;line-height:1.5 }
