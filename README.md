@@ -13,7 +13,7 @@ as a ZIP archive.
 
 - Drag-and-drop video uploads
 - MP4, MOV and MKV support
-- Maximum upload size of 2 GiB
+- Maximum upload size of 500 MB
 - Maximum video duration of 60 minutes
 - Custom clip duration between 30 and 300 seconds
 - Video metadata extraction
@@ -289,7 +289,7 @@ Slicrr uses FFmpeg and FFprobe for video processing.
 
 | Property | Specification |
 |----------|---------------|
-| Maximum file size | 2 GiB |
+| Maximum file size | 500 MB |
 | Maximum duration | 60 minutes |
 | Minimum clip duration | 30 seconds |
 | Maximum clip duration | 300 seconds |
@@ -337,6 +337,12 @@ npm run build
 Browser smoke tests are available in the docs directory
 and require Python Playwright and Chromium.
 
+## Uploads and contributions
+
+The public limit is 500,000,000 bytes and 60 minutes. Above 99 MB the browser sends 8 MB parts to a single API instance. The server stages the file on disk, validates it, then stores large media as authenticated Cloudinary raw parts. Interrupted sessions expire after 20 minutes of inactivity. A server restart requires a fresh upload. Keep enough temporary disk space for the source and in-progress clips. Check storage and delivery quotas before promoting large uploads.
+
+The Contribute dialog shows a demo until you add a real PNG at `frontend/public/contribute-qr.png` and rebuild. Check the recipient and avoid including private information in the image.
+
 ## Project lifetime and public pages
 
 New guest projects expire after 24 hours. Account projects and imported guest projects expire seven days from upload. Existing records without an expiration time stay available. Owners can delete an idle project from the editor or My projects. A deletion hides it immediately. Cleanup removes the project directory, tracked Cloudinary media and then the database row. Pending rows retry after storage failures.
@@ -345,7 +351,7 @@ Render and local preview run cleanup at startup and every 30 minutes. For a sepa
 
 Set these optional public build variables on Cloudflare Pages, then redeploy.
 
-- `VITE_SUPPORT_EMAIL` adds a contact address to /privacy and /terms. Review both pages before launch.
+- `VITE_SUPPORT_EMAIL` overrides the default contact address to /privacy and /terms. Review both pages before launch.
 - `VITE_GA_MEASUREMENT_ID` takes a GA4 web stream ID beginning with G-. When blank, tracking stays off. With an ID, visitors can opt in on public pages and withdraw via Analytics settings. Disable automatic history-based page views in the stream to avoid duplicate counts.
 
 ## Current Limitations

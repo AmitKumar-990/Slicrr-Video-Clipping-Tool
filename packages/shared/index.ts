@@ -1,5 +1,6 @@
 export const limits = {
-  bytes: 2 * 1024 ** 3,
+  bytes: 500_000_000,
+  chunk: 8_000_000,
   seconds: 3600,
   minClip: 30,
   maxClip: 300,
@@ -21,6 +22,7 @@ export type Asset = {
   format: string;
   version: number;
   bytes?: number;
+  parts?: {id:string;version:number;bytes:number}[];
 };
 
 export type Job = {

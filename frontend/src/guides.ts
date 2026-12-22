@@ -150,7 +150,7 @@ export const guides = [
     tips: [
       [
         "Check the file size",
-        "High-resolution phone footage can exceed the 99 MB public upload limit even for a short recording. Export a smaller copy first if needed.",
+        "High-resolution phone footage can exceed the 500 MB public upload limit even for a short recording. Export a smaller copy first if needed.",
       ],
       [
         "Plan three parts",
@@ -205,7 +205,7 @@ export const faq = [
   ],
   [
     "Which files can I upload?",
-    "The public studio accepts MP4, MOV and MKV files up to 99 MB and one hour long. Your browser may not preview every codec.",
+    "The public studio accepts MP4, MOV and MKV files up to 500 MB and one hour long. Your browser may not preview every codec.",
   ],
   [
     "Where does processing happen?",

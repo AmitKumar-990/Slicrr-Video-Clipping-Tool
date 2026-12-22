@@ -17,4 +17,4 @@ Compatible single H.264/YUV420p MP4-family videos with AAC or no audio can be re
 5. Existing browser cookies do not transfer between hosts. For older guest projects, open https://slicrr.onrender.com/projects in the original browser while its guest cookie is still valid. Users must sign in again. If needed, set SLICRR_SITE_URL to https://slicrr.onrender.com in render.yaml and sync the Blueprint to return to the original site.
 6. Verify the Pages URL in Search Console and submit /sitemap.xml. Check index coverage. Search ranking cannot be guaranteed.
 
-The public homepage is pre-rendered, independent of Render startup. Private app routes use a noindex shell. Cloudflare Pages caps uploads in the UI at 99 MB to leave room for multipart framing. The backend still enforces its own limits.
+The public homepage is pre-rendered, independent of Render startup. Private app routes use a noindex shell. Uploads above 99 MB use 8 MB parts. The server accepts up to 500 MB and 60 minutes. Use a single API instance because active upload sessions live in memory.

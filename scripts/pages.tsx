@@ -17,12 +17,7 @@ if (!/^https:\/\/[a-z0-9.-]+$/.test(origin))
   throw Error("Use a public HTTPS origin");
 const shell = await readFile(dir + "index.html", "utf8");
 Object.assign(globalThis, {
-  SLICRR_CONTACT: process.env.VITE_SUPPORT_EMAIL || "",
-  SLICRR_BYTES: CF_PAGES
-    ? 99000000
-    : process.env.MEDIA_STORAGE === "cloudinary"
-      ? Number(process.env.CLOUDINARY_MAX_MB || 100) * 1000000
-      : 2 * 1024 ** 3,
+  SLICRR_CONTACT: process.env.VITE_SUPPORT_EMAIL || "amitguptaaa00@gmila.com",
 });
 const { default: App } = await import("../frontend/src/App");
 const pages = ["/", ...[...guides,...policies].map((g) => "/" + g.slug)];
@@ -84,7 +79,7 @@ if (CF_PAGES) {
     exclude: [],
   });
   files["_redirects"] =
-    ["account", "upload", "samples", "projects", "help", "editor/*"]
+    ["account", "upload", "samples", "projects", "help", "contribute", "editor/*"]
       .map((route) => "/" + route + " /app 200")
       .join("\n") + "\n";
   files["_headers"] =

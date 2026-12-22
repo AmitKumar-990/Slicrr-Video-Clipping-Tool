@@ -1179,3 +1179,16 @@ footer a:hover,footer button:hover,.policy a {text-decoration:underline}
 .consent {position:fixed;bottom:1rem;right:1rem;width:min(24rem,calc(100vw - 2rem));padding:1rem;z-index:100;box-shadow:0 5px 30px #0003}
 .consent p {margin-bottom:1rem}
 .consent button {margin-right:.5rem}
+.split-action {display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:18px 0 6px}
+.split-action p {flex:1 1 155px;line-height:1.4}
+.skincare {max-width:600px;margin:4vh auto;text-align:center;padding:clamp(24px,6vw,64px)}
+.skincare .routine {display:grid;place-items:center;width:64px;height:64px;border-radius:20px;margin:0 auto 22px;background:var(--active);color:var(--accent)}
+.skincare p {line-height:1.6;margin:14px auto;max-width:36ch}
+.skincare p+p,.skincare small {color:var(--muted);font-size:14px}
+.skincare small {display:block}
+.skincare .primary {margin:12px auto 16px}
+.skincare dialog {margin:auto;padding:24px;width:min(92vw,380px);color:var(--ink);background:var(--surface);border:1px solid var(--border);border-radius:16px}
+.skincare dialog::backdrop {background:#07101abc}
+.skincare dialog .icon {margin-left:auto}
+.skincare h2 {justify-content:center;margin:6px 0 20px}
+.skincare img,.fake-qr {margin:auto;max-width:100%;max-height:45vh;padding:12px;background:white;color:#182128;border-radius:12px;object-fit:contain}

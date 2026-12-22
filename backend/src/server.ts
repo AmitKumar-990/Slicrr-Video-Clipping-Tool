@@ -1,3 +1,4 @@
+import {largeUploads} from "./large-upload";
 import { markServerReady, queueWake } from "./queue-wake";
 import express, {
   type ErrorRequestHandler,
@@ -199,17 +200,17 @@ function expire(file: string) {
     .catch(() => log.warn("Cache cleanup failed"))
 }
 
-async function register(res: Response, name: string) {
+async function saveProject(ctx:{id:string;owner:string;user:unknown;stage?:string}, name: string,signal?:AbortSignal) {
   const started = Date.now()
-  const id = res.locals.id;
-  res.locals.stage = "ffprobe";
+  const id = ctx.id;
+  ctx.stage = "ffprobe";
   const video = await probe(path.join(jobDir(id), "source"), name);
   const created=Date.now();
   const j: Job = {
     id,
-    owner: res.locals.owner,
+    owner: ctx.owner,
     created,
-    expiresAt: created + (res.locals.user ? 7 : 1)*day,
+    expiresAt: created + (ctx.user ? 7 : 1)*day,
     video,
     seconds: 60,
     state: "ready",
@@ -218,19 +219,20 @@ async function register(res: Response, name: string) {
   };
   
 if (media.enabled) {
-  res.locals.stage = "cloudinary";
+  ctx.stage = "cloudinary";
   j.cloud = {
     source: await media.put(
       path.join(jobDir(id), "source"),
       "slicrr/" + id + "/source",
-      "video"
+      "video",signal
     ),
     files: {}
   };
 }
 
 try {
-  res.locals.stage = "database";
+  ctx.stage = "database";
+  signal?.throwIfAborted();
   await store.create(j);
 } catch (error) {
   if (j.cloud && !(await store.get(id))) {
@@ -239,7 +241,7 @@ try {
   throw error;
 }
 
-delete res.locals.id;
+
 
 
 if (j.cloud) {
@@ -260,14 +262,20 @@ log.info(
   "Video preparation finished"
 )
 
-  res.status(201).json(j);
+  return j;
+}
+api.use("/uploads",largeUploads(saveProject));
+async function register(res:Response,name:string){
+ const job=await saveProject(res.locals as {id:string;owner:string;user:unknown},name);
+ delete res.locals.id;
+ res.status(201).json(job);
 }
 const upload = multer({
   storage: multer.diskStorage({
     destination: (req, _f, cb) => cb(null, jobDir(req.res!.locals.id)),
     filename: (_r, _f, cb) => cb(null, "source"),
   }),
-  limits: { fileSize: media.enabled ? Math.min(limits.bytes, media.maxMB * 1000000) : limits.bytes, files: 1, fields: 0 },
+  limits: { fileSize: 99_000_001, files: 1, fields: 0 },
   fileFilter: (_r, file, cb) => {
     if (!/\.(mp4|mov|mkv)$/i.test(file.originalname))
       return cb(Error("Choose an MP4, MOV, or MKV video"));

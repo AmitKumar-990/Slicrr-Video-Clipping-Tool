@@ -183,6 +183,7 @@ export default function Editor() {
           </p>
           {Math.max(j.video.width,j.video.height)>1920 || Math.min(j.video.width,j.video.height)>1080 ?
             <p>Re-encoded clips are limited to 1080p. Compatible single clips keep their original resolution.</p> : null}
+          <div className="split-action">
           <button
             className="primary"
             disabled={sending || (!busy && !valid)}
@@ -195,6 +196,8 @@ export default function Editor() {
                 ? "Retry split"
                 : "Split video"}
           </button>
+          {busy && <p>Processing may take longer because we’re using free services until we have more funding. 🥲</p>}
+          </div>
           <p role="status">
             {busy
               ? j.state + " · " + j.progress + "%"

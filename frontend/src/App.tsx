@@ -1,3 +1,5 @@
+import {upload} from "./upload";
+import {Contribute} from "./Contribute";
 import {Policy,policies} from "./Policies";
 import {Analytics} from "./Analytics";
 import {ProjectActions} from "./ProjectActions";
@@ -20,7 +22,7 @@ import {
   PanelsTopLeft,
   FolderClosed,
   Clapperboard,
-  CircleHelp,
+  CircleHelp, Heart,
   PanelLeft,
   ChevronRight,
   Sun,
@@ -43,9 +45,8 @@ import {
 import { limits, samples, type Job } from "../../packages/shared";
 import Editor from "./Editor";
 import metadata from "../../package.json";
-declare const SLICRR_BYTES: number;
-const maxBytes = typeof SLICRR_BYTES === 'number' ? SLICRR_BYTES : limits.bytes;
-const uploadLimit = maxBytes === limits.bytes ? "2 GB" : Math.floor(maxBytes/1e6)+" MB";
+const maxBytes=limits.bytes;
+const uploadLimit="500 MB · 60 minutes";
 const nav = [
   { name: "Studio overview", path: "/", icon: PanelsTopLeft },
   { name: "My projects", path: "/projects", icon: FolderClosed },
@@ -88,6 +89,7 @@ function Sidebar({ close }: { close: () => void }) {
           <CircleHelp size={18} />
           Help & guide
         </NavLink>
+        <NavLink className="navitem" onClick={close} to="/contribute"><Heart size={18}/>Contribute</NavLink>
       </div>
       <Identity/>
     </>
@@ -110,8 +112,7 @@ export function UploadBox({preset}:{preset?:number} = {}) {
       setError("Choose an MP4, MOV, or MKV up to " + uploadLimit + ".");
       return;
     }
-    const form = new FormData();
-    form.append("video", file);
+
     const controller = new AbortController();
     abort.current = controller;
     setProgress(0);
@@ -120,11 +121,7 @@ export function UploadBox({preset}:{preset?:number} = {}) {
       await waitForServer(controller.signal);
       controller.signal.throwIfAborted();
       setWaking(false);
-      const { data } = await axios.post<Job>("/api/videos", form, {
-        signal: controller.signal,
-        onUploadProgress: (e) =>
-          setProgress(Math.round((e.progress || 0) * 100)),
-      });
+      const { data } = await upload(file,controller.signal,setProgress);
       cache.setQueryData(["job",data.id],data);
       void cache.invalidateQueries({queryKey:["projects"]});
       navigate("/editor/" + data.id, {state:{preset}});
@@ -134,7 +131,7 @@ export function UploadBox({preset}:{preset?:number} = {}) {
           axios.isAxiosError(e)
             ? e.response?.data?.error ||
                 "Upload interrupted. Choose the file to retry."
-            : "The server is still starting. Please try again shortly.",
+            : e instanceof Error && e.message.startsWith("Video preparation")?e.message:"The server is still starting. Please try again shortly.",
         );
     } finally {
       setWaking(false);
@@ -468,7 +465,7 @@ export default function App() {
     ),
     [menu, setMenu] = useState(false);
   const { pathname } = useLocation();
-  const name =
+  const name = pathname==="/contribute"?"Contribute":
     policies.find(p=>pathname==="/"+p.slug)?.title || guides.find(g=>pathname==="/"+g.slug)?.label ||
     nav.find((n) => n.path === pathname)?.name ||
     (pathname.startsWith("/editor")
@@ -577,6 +574,7 @@ export default function App() {
             <Route path="/samples" element={<Samples full />} />
             <Route path="/projects" element={<Projects />} />
             <Route path="/editor/:id" element={<Editor />} />
+            <Route path="/contribute" element={<Contribute/>}/>
             <Route path="/help" element={<Help />} />
             <Route
               path="*"

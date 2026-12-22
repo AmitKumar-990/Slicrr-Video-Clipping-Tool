@@ -1,3 +1,5 @@
+import {stat} from "node:fs/promises";
+import {openParts,putParts,removeParts} from "./parts";
 
 import "dotenv/config";
 import { v2 as sdk } from "cloudinary";
@@ -35,8 +37,12 @@ if (enabled && (!Number.isInteger(maxMB) || maxMB < 1)) {
 export async function put(
   file: string,
   id: string,
-  kind: Asset["kind"]
+  kind: Asset["kind"],signal?:AbortSignal
 ): Promise<Asset> {
+  if(kind==="video"){
+   const {size}=await stat(file);
+   if(size>Math.min(99,maxMB)*1e6)return putParts(file,id,size,signal);
+  }
   const result = await sdk.uploader.upload(file, {
     public_id: id,
     type: "authenticated",
@@ -57,6 +63,10 @@ export async function put(
 export async function remove(assets: Asset[]) {
   let complete=true;
   for (const asset of assets) {
+    if(asset.parts){
+      if(asset.parts.some((p,i)=>p.id!==asset.id+"/part-"+i+".bin")||!await removeParts(asset.parts))complete=false;
+      continue;
+    }
     try {
       const reply=await sdk.uploader.destroy(asset.id, {
         type: "authenticated",
@@ -77,6 +87,7 @@ async function open(
   range?: string,
   signal?: AbortSignal
 ) {
+  if(asset.parts)return openParts(asset,range,signal);
   const url = sdk.url(asset.id, {
     secure: true,
     sign_url: true,
