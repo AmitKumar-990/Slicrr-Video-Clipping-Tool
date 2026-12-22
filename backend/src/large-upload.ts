@@ -15,6 +15,7 @@ type Session = {
   state: "uploading" | "saving" | "ready" | "failed";
   writing: boolean;
   controller: AbortController;
+  error?: string;
 };
 export function largeUploads(
   save: (
@@ -133,17 +134,35 @@ export function largeUploads(
       if (s.offset === s.size) {
         s.state = "saving";
         // Poll separately so long storage transfers never hold a proxy request open.
-        void save(
-          { id, owner: s.owner, user: !!res.locals.user },
-          s.name,
-          s.controller.signal,
-        )
+        const ctx = {
+          id,
+          owner: s.owner,
+          user: !!res.locals.user,
+          stage: "validation",
+        };
+        void save(ctx, s.name, s.controller.signal)
           .then(() => {
             s.state = "ready";
           })
-          .catch(async () => {
+          .catch(async (err) => {
             s.state = "failed";
-            log.warn({ id }, "Large video preparation failed");
+            const reason =
+              String(err?.message ?? "").match(
+                /invalid signature|invalid resource type|invalid public id|invalid file|not allowed|not enabled|unsupported|too large|quota|file size|incomplete storage part|invalid format|not permitted|permission denied|timeout|media processing failed|duration exceeds|disabled|missing required parameter/i,
+              )?.[0] || "unknown";
+            const code = Number(err?.http_code) || undefined;
+            log.warn(
+              { id, stage: ctx.stage, reason, code },
+              "Large video preparation failed",
+            );
+            s.error =
+              ctx.stage === "ffprobe"
+                ? "Check that the file is readable and no longer than 60 minutes."
+                : ctx.stage === "database"
+                  ? "Database unavailable. Check My projects before retrying."
+                  : "Storage failed (" +
+                    [code, reason].filter(Boolean).join(" ") +
+                    "). Please try again later.";
             await rm(path.join(data, id), {
               recursive: true,
               force: true,
@@ -157,7 +176,10 @@ export function largeUploads(
     },
   );
   router.get("/:id", (_req, res) =>
-    res.json({ state: res.locals.upload.state }),
+    res.json({
+      state: res.locals.upload.state,
+      error: res.locals.upload.error,
+    }),
   );
   router.delete("/:id", (req, res) => {
     const s: Session = res.locals.upload;

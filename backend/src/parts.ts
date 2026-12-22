@@ -21,6 +21,8 @@ export async function putParts(
         const dest = sdk.uploader.upload_stream(
           {
             public_id: key,
+            filename: "part.bin",
+            disable_promises: true,
             resource_type: "raw",
             type: "authenticated",
             overwrite: false,

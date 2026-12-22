@@ -41,7 +41,7 @@ export async function put(
 ): Promise<Asset> {
   if(kind==="video"){
    const {size}=await stat(file);
-   if(size>Math.min(99,maxMB)*1e6)return putParts(file,id,size,signal);
+   if(signal || size>Math.min(99,maxMB)*1e6)return putParts(file,id,size,signal);
   }
   const result = await sdk.uploader.upload(file, {
     public_id: id,

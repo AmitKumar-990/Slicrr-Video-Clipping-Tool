@@ -67,9 +67,7 @@ export async function upload(
       if (data.state === "ready")
         return axios.get<Job>("/api/jobs/" + id, { signal });
       if (data.state === "failed")
-        throw Error(
-          "Video preparation failed. Check the format and 60-minute limit, then retry.",
-        );
+        throw Error("Video preparation failed. " + data.error);
       await new Promise((resolve) => setTimeout(resolve, 3000));
     }
   } catch (e) {
