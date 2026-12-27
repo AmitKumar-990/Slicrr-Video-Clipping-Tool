@@ -19,9 +19,22 @@ jobs:
           set -euo pipefail
           body=$(mktemp)
           trap 'rm -f "$body"' EXIT
-          status=$(curl -sS --connect-timeout 10 --max-time 90 -o "$body" -w '%{http_code}' https://slicrr.onrender.com/api/health)
-          echo "Render HTTP $status after ${SECONDS}s"
-          test "$status" = 200 && jq -e '.ok == true' "$body" >/dev/null || {
-            echo "::error::Render did not return a healthy JSON response"
-            exit 1
-          }
+          # A sleeping instance can return 502 immediately, even with a long curl timeout.
+          # Bound the four requests and backoff to 155 seconds of the three-minute job.
+          for delay in 0 10 20 25; do
+            sleep "$delay"
+            if status=$(curl -sS --connect-timeout 10 --max-time 25 -o "$body" -w '%{http_code}' https://slicrr.onrender.com/api/health); then
+              echo "Render HTTP $status after ${SECONDS}s"
+              if [[ "$status" == 200 ]] && jq -es 'length == 1 and .[0].ok == true' "$body" >/dev/null 2>&1; then
+                exit 0
+              fi
+              case "$status" in
+                200|408|429|5??) ;; # Includes the startup HTML page.
+                *) break ;;
+              esac
+            else
+              echo "Render connection failed after ${SECONDS}s"
+            fi
+          done
+          echo "::error::Render health check failed after ${SECONDS}s (last HTTP status: ${status:-unknown})"
+          exit 1
