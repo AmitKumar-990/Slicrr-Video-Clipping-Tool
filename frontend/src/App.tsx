@@ -35,6 +35,7 @@ import {
   SlidersHorizontal,
   Scissors,
   Play,
+  Pause,
   ArrowRight,
   Film,
   Clock3,
@@ -244,6 +245,26 @@ function GuideCard() {
     </section>
   );
 }
+function ProcessingBanner() {
+  const [paused, setPaused] = useState(false);
+  const message = "Slicrr runs on free servers and a lot of coffee. ☕ Processing can take a little longer, so thanks for your patience!";
+  return (
+    <div className="processing-banner" role="note" aria-label="Processing times">
+      <div className="banner-window">
+        <div className="banner-track" style={{ animationPlayState: paused ? "paused" : "running" }}>
+          {[0, 1, 2, 3].map(i => (
+            <span key={i} aria-hidden={i !== 0}>{message}</span>
+          ))}
+        </div>
+      </div>
+      <button type="button" onClick={() => setPaused(!paused)}
+        aria-label={paused ? "Resume scrolling" : "Pause scrolling"}>
+        {paused ? <Play size={13} /> : <Pause size={13} />}
+      </button>
+    </div>
+  );
+}
+
 function Hero() {
   return (
     <section className="hero">
@@ -556,6 +577,7 @@ export default function App() {
               path="/"
               element={
                 <>
+                  <ProcessingBanner />
                   <Hero />
                   <div className="workgrid">
                     <UploadBox />

@@ -22,11 +22,7 @@ export function Contribute() {
         <Heart size={16} />
         Contribute
       </button>
-      <small>
-        {qr
-          ? "Entirely optional. Slicrr works either way."
-          : "Just for fun right now. Payments are off."}
-      </small>
+      {qr && <small>Entirely optional. Slicrr works either way.</small>}
       <dialog ref={dialog} aria-labelledby="fund-title">
         <button
           className="icon"
